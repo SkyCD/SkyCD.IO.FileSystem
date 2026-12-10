@@ -1,6 +1,7 @@
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using SkyCD.IO.FileSystem.Exceptions;
 using Xunit;
 
 namespace SkyCD.IO.FileSystem.Tests;
