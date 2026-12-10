@@ -1,3 +1,4 @@
+using System;
 using SkyCD.IO.FileSystem.Enums;
 using SkyCD.IO.FileSystem.Exceptions;
 using Xunit;
@@ -60,5 +61,23 @@ public sealed class PathTests
         var exception = Assert.Throws<PathOutsideRootException>(() =>
             Path.ResolveUnderRoot(root, "../archive-backup/item.txt"));
         Assert.Equal(root, exception.Root);
+    }
+
+    [Fact]
+    public void NullableResolutionReturnsNullForAnOutsideDestination()
+    {
+        var root = SystemPath.Combine(SystemPath.GetTempPath(), "archive");
+        Assert.Equal(SystemPath.Combine(root, "item.txt"), Path.ResolveUnderRootOrNull(root, "item.txt"));
+        Assert.Null(Path.ResolveUnderRootOrNull(root, "../archive-backup/item.txt"));
+    }
+
+    [Fact]
+    public void NullableResolutionSkipsMalformedPathsOnlyWhenRequested()
+    {
+        var root = SystemPath.Combine(SystemPath.GetTempPath(), "archive");
+        const string malformed = "bad\0path";
+
+        Assert.Throws<ArgumentException>(() => Path.ResolveUnderRootOrNull(root, malformed));
+        Assert.Null(Path.ResolveUnderRootOrNull(root, malformed, skipInvalidPaths: true));
     }
 }
