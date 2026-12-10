@@ -1,2 +1,10 @@
 # SkyCD.IO.FileSystem
-Path and stream utilities for SkyCD and its plugins
+
+Dependency-free .NET 10 helpers for path handling and bounded stream copies.
+
+- `Path` normalizes archive and package entry names and resolves destinations lexically under a root. Callers select format rules and manage the extraction directory.
+- `Stream` copies up to a caller-supplied byte limit and leaves both streams open. The caller owns cleanup if a copy fails.
+
+In files that also use `System.IO.Path`, alias this package's class with `using FsPath = SkyCD.IO.FileSystem.Path;`.
+
+Run the checks with `dotnet test SkyCD.IO.FileSystem.slnx -c Release`. A matching version tag on `main` publishes the package to SkyCD's GitHub Packages feed.
