@@ -1,3 +1,4 @@
+using SkyCD.IO.FileSystem.Enums;
 using Xunit;
 using SystemPath = System.IO.Path;
 

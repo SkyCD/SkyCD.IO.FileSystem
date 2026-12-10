@@ -1,4 +1,4 @@
-namespace SkyCD.IO.FileSystem;
+namespace SkyCD.IO.FileSystem.Results;
 
 /// <summary>The result of requiring a normalized entry name to be safe.</summary>
 /// <param name="Success">Whether the input supplied a name that meets the selected rules.</param>

@@ -1,6 +1,6 @@
 using System;
 
-namespace SkyCD.IO.FileSystem;
+namespace SkyCD.IO.FileSystem.Enums;
 
 /// <summary>Per-format deviations from the default package entry path rules.</summary>
 [Flags]

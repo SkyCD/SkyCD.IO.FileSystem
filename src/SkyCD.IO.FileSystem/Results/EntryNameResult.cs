@@ -1,4 +1,4 @@
-namespace SkyCD.IO.FileSystem;
+namespace SkyCD.IO.FileSystem.Results;
 
 /// <summary>The normalized display name and its extraction safety classification.</summary>
 /// <param name="Success">Whether the input supplied an entry name.</param>
