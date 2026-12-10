@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using SkyCD.IO.FileSystem.Enums;
+using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.IO.FileSystem.Results;
 
 using SystemPath = System.IO.Path;
@@ -18,35 +18,26 @@ public static class Path
         : StringComparison.Ordinal;
 
     /// <summary>
-    /// Normalizes a raw entry path to forward slashes. <c>Success</c> is false when the entry has no path.
+    /// Normalizes a raw entry path to forward slashes.
     /// <c>Safe</c> is <c>false</c> when the path is absolute, drive-qualified, or contains traversal
     /// segments.
     /// </summary>
-    public static EntryNameResult TryNormalizeEntryName(string? raw,
+    /// <exception cref="EmptyEntryNameException">The input is empty or whitespace.</exception>
+    public static EntryNameResult NormalizeEntryName(string? raw,
         EntryPathRules rules = EntryPathRules.None)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
-            return new(false, string.Empty, false);
+            throw new EmptyEntryNameException();
         }
 
         var candidate = raw.Replace('\\', '/').Trim();
-        if (candidate.Length == 0)
-        {
-            return new(false, string.Empty, false);
-        }
-
         if (SystemPath.IsPathRooted(candidate) || candidate.StartsWith('/') || candidate.Contains(':'))
         {
-            return new(true, candidate.Trim('/'), false);
+            return new(candidate.Trim('/'), false);
         }
 
         var segments = candidate.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (segments.Length == 0)
-        {
-            return new(false, string.Empty, false);
-        }
-
         var safeSegments = new List<string>(segments.Length);
         foreach (var segment in segments)
         {
@@ -58,50 +49,41 @@ public static class Path
             if (segment is "." or ".."
                 || (rules.HasFlag(EntryPathRules.RejectControlCharacters) && HasControlCharacter(segment)))
             {
-                return new(true, string.Join('/', segments), false);
+                return new(string.Join('/', segments), false);
             }
 
             safeSegments.Add(segment);
         }
 
         var normalized = string.Join('/', safeSegments);
-        return new(true, normalized, normalized.Length > 0);
+        return new(normalized, normalized.Length > 0);
     }
 
-    /// <summary>True only when the raw path normalizes and is safe.</summary>
-    public static SafeEntryNameResult TryNormalizeSafeEntryName(string? raw,
-        EntryPathRules rules = EntryPathRules.None)
+    /// <summary>Normalizes an entry name and requires it to meet the selected safety rules.</summary>
+    /// <exception cref="EmptyEntryNameException">The input is empty or whitespace.</exception>
+    /// <exception cref="UnsafeEntryNameException">The entry name is unsafe.</exception>
+    public static string NormalizeSafeEntryName(string? raw, EntryPathRules rules = EntryPathRules.None)
     {
-        var (success, normalized, safe) = TryNormalizeEntryName(raw, rules);
-        return new(success && safe, normalized);
+        var (normalized, safe) = NormalizeEntryName(raw, rules);
+        return safe ? normalized : throw new UnsafeEntryNameException(raw!);
     }
 
-    /// <summary>
-    /// Resolves a normalized, safe entry path under <paramref name="root"/> and verifies containment.
-    /// Set <paramref name="suppressErrors"/> to report failure instead of propagating invalid path errors.
-    /// </summary>
-    public static PathResolutionResult TryResolveUnderRoot(string root, string normalized,
-        bool suppressErrors = false)
+    /// <summary>Resolves an entry path under <paramref name="root"/> and verifies lexical containment.</summary>
+    /// <exception cref="PathOutsideRootException">The resolved path is outside the root.</exception>
+    public static string ResolveUnderRoot(string root, string normalized)
     {
-        string fullPath;
-        try
-        {
-            fullPath = SystemPath.GetFullPath(SystemPath.Combine(root, normalized));
-        }
-        catch (Exception exception) when (suppressErrors
-                                          && exception is ArgumentException or NotSupportedException
-                                              or PathTooLongException)
-        {
-            return new(false, string.Empty);
-        }
-
+        var fullPath = SystemPath.GetFullPath(SystemPath.Combine(root, normalized));
         var rootWithSeparator = SystemPath.EndsInDirectorySeparator(root)
             ? root
             : root + SystemPath.DirectorySeparatorChar;
 
-        var contained = fullPath.StartsWith(rootWithSeparator, PathComparison)
-                        || string.Equals(fullPath, root, PathComparison);
-        return new(contained, fullPath);
+        if (!fullPath.StartsWith(rootWithSeparator, PathComparison)
+            && !string.Equals(fullPath, root, PathComparison))
+        {
+            throw new PathOutsideRootException(root, fullPath);
+        }
+
+        return fullPath;
     }
 
     private static bool HasControlCharacter(string segment)

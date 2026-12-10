@@ -1,4 +1,5 @@
 using SkyCD.IO.FileSystem.Enums;
+using SkyCD.IO.FileSystem.Exceptions;
 using Xunit;
 using SystemPath = System.IO.Path;
 
@@ -11,23 +12,30 @@ public sealed class PathTests
     [InlineData("data//nested/item.txt", "data/nested/item.txt")]
     public void NormalizesNamesAcrossPlatforms(string name, string expected)
     {
-        var (success, normalized) = Path.TryNormalizeSafeEntryName(name);
-        Assert.True(success);
-        Assert.Equal(expected, normalized);
+        Assert.Equal(expected, Path.NormalizeSafeEntryName(name));
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData(" ")]
+    public void ThrowsForMissingEntryName(string? name)
+    {
+        Assert.Throws<EmptyEntryNameException>(() => Path.NormalizeEntryName(name));
+        Assert.Throws<EmptyEntryNameException>(() => Path.NormalizeSafeEntryName(name));
+    }
+
+    [Theory]
     [InlineData("/absolute")]
     [InlineData(@"C:\absolute")]
     [InlineData("C:drive-relative")]
     [InlineData("folder/../parent")]
     [InlineData("folder/./current")]
     [InlineData("..")]
-    public void RejectsEmptyOrUnsafeNamesByDefault(string? name)
+    public void ClassifiesUnsafeNamesAndThrowsWhenSafetyIsRequired(string name)
     {
-        Assert.False(Path.TryNormalizeSafeEntryName(name).Success);
+        Assert.False(Path.NormalizeEntryName(name).Safe);
+        var exception = Assert.Throws<UnsafeEntryNameException>(() => Path.NormalizeSafeEntryName(name));
+        Assert.Equal(name, exception.EntryName);
     }
 
     [Fact]
@@ -36,24 +44,21 @@ public sealed class PathTests
         const string entryName = "./folder/control\u0001.txt";
         var skipCurrent = EntryPathRules.SkipCurrentDirectorySegments;
 
-        var (normalizedSuccessfully, normalized) = Path.TryNormalizeSafeEntryName(entryName, skipCurrent);
-        Assert.True(normalizedSuccessfully);
-        Assert.Equal("folder/control\u0001.txt", normalized);
-        var (classified, displayName, safe) = Path.TryNormalizeEntryName(entryName,
+        Assert.Equal("folder/control\u0001.txt", Path.NormalizeSafeEntryName(entryName, skipCurrent));
+        var (displayName, safe) = Path.NormalizeEntryName(entryName,
             skipCurrent | EntryPathRules.RejectControlCharacters);
-        Assert.True(classified);
         Assert.Equal(entryName, displayName);
         Assert.False(safe);
-        Assert.False(Path.TryNormalizeSafeEntryName("./../item.txt", skipCurrent).Success);
+        Assert.Throws<UnsafeEntryNameException>(() => Path.NormalizeSafeEntryName("./../item.txt", skipCurrent));
     }
 
     [Fact]
     public void ResolvesWithinTheRootAndRejectsAnAdjacentDirectory()
     {
         var root = SystemPath.Combine(SystemPath.GetTempPath(), "archive");
-        var (success, destination) = Path.TryResolveUnderRoot(root, "folder/item.txt");
-        Assert.True(success);
-        Assert.Equal(SystemPath.Combine(root, "folder", "item.txt"), destination);
-        Assert.False(Path.TryResolveUnderRoot(root, "../archive-backup/item.txt").Success);
+        Assert.Equal(SystemPath.Combine(root, "folder", "item.txt"), Path.ResolveUnderRoot(root, "folder/item.txt"));
+        var exception = Assert.Throws<PathOutsideRootException>(() =>
+            Path.ResolveUnderRoot(root, "../archive-backup/item.txt"));
+        Assert.Equal(root, exception.Root);
     }
 }
