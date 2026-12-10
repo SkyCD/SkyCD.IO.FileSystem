@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using SkyCD.IO.FileSystem.Enums;
 using SkyCD.IO.FileSystem.Exceptions;
 using SkyCD.IO.FileSystem.Results;
@@ -84,6 +85,28 @@ public static class Path
         }
 
         return fullPath;
+    }
+
+    /// <summary>
+    /// Resolves an entry path under the root, returning <see langword="null"/> for a destination outside it.
+    /// Set <paramref name="skipInvalidPaths"/> to also return <see langword="null"/> for malformed paths.
+    /// </summary>
+    public static string? ResolveUnderRootOrNull(string root, string normalized, bool skipInvalidPaths = false)
+    {
+        try
+        {
+            return ResolveUnderRoot(root, normalized);
+        }
+        catch (PathOutsideRootException)
+        {
+            return null;
+        }
+        catch (Exception exception) when (skipInvalidPaths
+                                          && exception is ArgumentException or NotSupportedException
+                                              or PathTooLongException)
+        {
+            return null;
+        }
     }
 
     private static bool HasControlCharacter(string segment)
