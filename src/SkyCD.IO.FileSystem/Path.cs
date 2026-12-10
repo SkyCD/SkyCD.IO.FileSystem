@@ -20,29 +20,29 @@ public static class Path
     /// <c>Safe</c> is <c>false</c> when the path is absolute, drive-qualified, or contains traversal
     /// segments.
     /// </summary>
-    public static (bool Success, string Normalized, bool Safe) TryNormalizeEntryName(string? raw,
+    public static EntryNameResult TryNormalizeEntryName(string? raw,
         EntryPathRules rules = EntryPathRules.None)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
-            return (false, string.Empty, false);
+            return new(false, string.Empty, false);
         }
 
         var candidate = raw.Replace('\\', '/').Trim();
         if (candidate.Length == 0)
         {
-            return (false, string.Empty, false);
+            return new(false, string.Empty, false);
         }
 
         if (SystemPath.IsPathRooted(candidate) || candidate.StartsWith('/') || candidate.Contains(':'))
         {
-            return (true, candidate.Trim('/'), false);
+            return new(true, candidate.Trim('/'), false);
         }
 
         var segments = candidate.Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (segments.Length == 0)
         {
-            return (false, string.Empty, false);
+            return new(false, string.Empty, false);
         }
 
         var safeSegments = new List<string>(segments.Length);
@@ -56,29 +56,29 @@ public static class Path
             if (segment is "." or ".."
                 || (rules.HasFlag(EntryPathRules.RejectControlCharacters) && HasControlCharacter(segment)))
             {
-                return (true, string.Join('/', segments), false);
+                return new(true, string.Join('/', segments), false);
             }
 
             safeSegments.Add(segment);
         }
 
         var normalized = string.Join('/', safeSegments);
-        return (true, normalized, normalized.Length > 0);
+        return new(true, normalized, normalized.Length > 0);
     }
 
     /// <summary>True only when the raw path normalizes and is safe.</summary>
-    public static (bool Success, string Normalized) TryNormalizeSafeEntryName(string? raw,
+    public static SafeEntryNameResult TryNormalizeSafeEntryName(string? raw,
         EntryPathRules rules = EntryPathRules.None)
     {
         var (success, normalized, safe) = TryNormalizeEntryName(raw, rules);
-        return (success && safe, normalized);
+        return new(success && safe, normalized);
     }
 
     /// <summary>
     /// Resolves a normalized, safe entry path under <paramref name="root"/> and verifies containment.
-    /// <paramref name="suppressErrors"/> returns <c>false</c> instead of propagating invalid path errors.
+    /// Set <paramref name="suppressErrors"/> to report failure instead of propagating invalid path errors.
     /// </summary>
-    public static (bool Success, string FullPath) TryResolveUnderRoot(string root, string normalized,
+    public static PathResolutionResult TryResolveUnderRoot(string root, string normalized,
         bool suppressErrors = false)
     {
         string fullPath;
@@ -90,7 +90,7 @@ public static class Path
                                           && exception is ArgumentException or NotSupportedException
                                               or PathTooLongException)
         {
-            return (false, string.Empty);
+            return new(false, string.Empty);
         }
 
         var rootWithSeparator = SystemPath.EndsInDirectorySeparator(root)
@@ -99,7 +99,7 @@ public static class Path
 
         var contained = fullPath.StartsWith(rootWithSeparator, PathComparison)
                         || string.Equals(fullPath, root, PathComparison);
-        return (contained, fullPath);
+        return new(contained, fullPath);
     }
 
     private static bool HasControlCharacter(string segment)
