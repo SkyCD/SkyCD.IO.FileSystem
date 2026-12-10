@@ -10,7 +10,8 @@ public sealed class PathTests
     [InlineData("data//nested/item.txt", "data/nested/item.txt")]
     public void NormalizesNamesAcrossPlatforms(string name, string expected)
     {
-        Assert.True(Path.TryNormalizeSafeEntryName(name, out var normalized));
+        var (success, normalized) = Path.TryNormalizeSafeEntryName(name);
+        Assert.True(success);
         Assert.Equal(expected, normalized);
     }
 
@@ -25,7 +26,7 @@ public sealed class PathTests
     [InlineData("..")]
     public void RejectsEmptyOrUnsafeNamesByDefault(string? name)
     {
-        Assert.False(Path.TryNormalizeSafeEntryName(name, out _));
+        Assert.False(Path.TryNormalizeSafeEntryName(name).Success);
     }
 
     [Fact]
@@ -34,21 +35,24 @@ public sealed class PathTests
         const string entryName = "./folder/control\u0001.txt";
         var skipCurrent = EntryPathRules.SkipCurrentDirectorySegments;
 
-        Assert.True(Path.TryNormalizeSafeEntryName(entryName, out var normalized, skipCurrent));
+        var (normalizedSuccessfully, normalized) = Path.TryNormalizeSafeEntryName(entryName, skipCurrent);
+        Assert.True(normalizedSuccessfully);
         Assert.Equal("folder/control\u0001.txt", normalized);
-        Assert.True(Path.TryNormalizeEntryName(entryName, out var displayName, out var safe,
-            skipCurrent | EntryPathRules.RejectControlCharacters));
+        var (classified, displayName, safe) = Path.TryNormalizeEntryName(entryName,
+            skipCurrent | EntryPathRules.RejectControlCharacters);
+        Assert.True(classified);
         Assert.Equal(entryName, displayName);
         Assert.False(safe);
-        Assert.False(Path.TryNormalizeSafeEntryName("./../item.txt", out _, skipCurrent));
+        Assert.False(Path.TryNormalizeSafeEntryName("./../item.txt", skipCurrent).Success);
     }
 
     [Fact]
     public void ResolvesWithinTheRootAndRejectsAnAdjacentDirectory()
     {
         var root = SystemPath.Combine(SystemPath.GetTempPath(), "archive");
-        Assert.True(Path.TryResolveUnderRoot(root, "folder/item.txt", out var destination));
+        var (success, destination) = Path.TryResolveUnderRoot(root, "folder/item.txt");
+        Assert.True(success);
         Assert.Equal(SystemPath.Combine(root, "folder", "item.txt"), destination);
-        Assert.False(Path.TryResolveUnderRoot(root, "../archive-backup/item.txt", out _));
+        Assert.False(Path.TryResolveUnderRoot(root, "../archive-backup/item.txt").Success);
     }
 }
