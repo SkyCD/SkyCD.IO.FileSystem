@@ -15,3 +15,5 @@ Run the checks with `dotnet test SkyCD.IO.FileSystem.slnx -c Release`. A matchin
 
 
 `AuthorizedFile.ReplaceFileWithAuthorizationAsync` atomically replaces a destination with staged bytes. For authorization, supply an app-owned relaunch command and the entry assembly path for framework-dependent launches. The app forwards the two paths to the same API with no command in its relaunch handler. On Linux, GVfs admin support is preferred when available, and declined GVfs authorization does not trigger a second prompt. Native GIO is used only for authorized Linux replacements.
+
+See THIRD-PARTY-NOTICES.txt for the BSD 2-Clause notice covering the authorized replacement code transferred from SkyCD. Other filesystem helpers are MIT-licensed.
