@@ -9,6 +9,7 @@
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="SkyCD.IO.FileSystem.Tests" />
     <PackageReference Include="GirCore.Gio-2.0" Version="[0.8.1]" />
   </ItemGroup>
   <ItemGroup>
