@@ -18,16 +18,11 @@ reachable only from the test assembly, so a caller works with path repair and sa
 
 ## Installation
 
-### From the SkyCD NuGet feed
+### From NuGet.org
 
-Pushing a `v*` tag publishes the package to GitHub Packages. That feed needs a GitHub token with `read:packages` even for a public package, so configure the credential before adding the source:
-
-```powershell
-dotnet nuget add source https://nuget.pkg.github.com/SkyCD/index.json --name skycd
+```sh
 dotnet add package SkyCD.IO.FileSystem --version 1.2.1
 ```
-
-Add a package source mapping for the `SkyCD.*` pattern so this feed, and not another one, supplies the package.
 
 ### From source
 
@@ -112,7 +107,7 @@ dotnet pack src/SkyCD.IO.FileSystem -c Release --no-restore -o artifacts
 test "$GITHUB_REF_NAME" = "v$(dotnet msbuild src/SkyCD.IO.FileSystem -getProperty:PackageVersion)"
 ```
 
-The last line runs only on a `v*` tag on the Linux job, so the tag must match `<Version>` in the csproj. The `package` job runs on an `ubuntu-latest` and `windows-latest` matrix, and the workflow installs the .NET SDK version it pins via `actions/setup-dotnet`; the repository has no `global.json`. On a tag the `.nupkg` is uploaded with `if-no-files-found: error`, and the `publish` job pushes it to `https://nuget.pkg.github.com/SkyCD/index.json` with `GITHUB_TOKEN` and `--skip-duplicate`.
+The last line runs only on a `v*` tag on the Linux job, so the tag must match `<Version>` in the csproj. The `package` job runs on a Linux, Windows, and macOS ARM64 matrix, and the workflow installs the .NET SDK version it pins via `actions/setup-dotnet`; the repository has no `global.json`. On a tag the `.nupkg` is uploaded with `if-no-files-found: error`, and the `publish` job pushes it to `https://api.nuget.org/v3/index.json` using NuGet.org Trusted Publishing.
 
 Tests are xUnit (`xunit` 2.9.3, `Microsoft.NET.Test.Sdk` 18.0.1) in `tests/SkyCD.IO.FileSystem.Tests`: 16 test methods and 26 cases across `PathTests`, `StreamTests`, `AuthorizedFileTests` and `GvfsFileReplacementTests`. The two GVfs commit tests exit early off Linux, so that path is only really exercised on a Linux runner. `Directory.Build.props` is where the single `TargetFramework`, `Nullable` and `RestorePackagesWithLockFile` are set; it sets no `TreatWarningsAsErrors`, and this workflow has no license-scan or SBOM step, so new dependencies are covered only by the license gate below. The one package reference is `GirCore.Gio-2.0` at `[0.8.1]`, and `src/SkyCD.IO.FileSystem/packages.lock.json` records the resolved version and content hash for it and for the transitive `GirCore.GObject-2.0` and `GirCore.GLib-2.0`, which is what makes the `--locked-mode` restore above meaningful. The csproj packs `LICENSE`, `THIRD-PARTY-NOTICES.txt` and this README into the package through `PackageReadmeFile` and `<None ... Pack="true">`, so this text ships to consumers.
 

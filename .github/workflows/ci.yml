@@ -1,6 +1,12 @@
 name: Filesystem package
 
 on:
+  workflow_dispatch:
+    inputs:
+      publish_existing:
+        description: Publish the current project version from main
+        type: boolean
+        default: false
   pull_request:
   push:
     branches: [main]
@@ -14,8 +20,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-15]
     steps:
+      - name: Require macOS ARM64
+        if: runner.os == 'macOS'
+        shell: bash
+        run: test "$(uname -m)" = arm64
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
@@ -28,18 +38,18 @@ jobs:
         if: github.ref_type == 'tag' && runner.os == 'Linux'
         run: test "$GITHUB_REF_NAME" = "v$(dotnet msbuild src/SkyCD.IO.FileSystem -getProperty:PackageVersion)"
       - uses: actions/upload-artifact@v7
-        if: github.ref_type == 'tag' && runner.os == 'Linux'
+        if: runner.os == 'Linux' && (github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish_existing))
         with:
           name: package
           path: artifacts/*.nupkg
           if-no-files-found: error
 
   publish:
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish_existing)
     needs: package
     runs-on: ubuntu-latest
     permissions:
-      packages: write
+      id-token: write
     steps:
       - uses: actions/setup-dotnet@v6
         with:
@@ -48,7 +58,11 @@ jobs:
         with:
           name: package
           path: artifacts
-      - name: Publish to GitHub Packages
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        id: nuget
+        with:
+          user: MekDrop
+      - name: Publish to NuGet.org
         env:
-          NUGET_API_KEY: ${{ secrets.GITHUB_TOKEN }}
-        run: dotnet nuget push artifacts/*.nupkg --source https://nuget.pkg.github.com/SkyCD/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push artifacts/*.nupkg --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
