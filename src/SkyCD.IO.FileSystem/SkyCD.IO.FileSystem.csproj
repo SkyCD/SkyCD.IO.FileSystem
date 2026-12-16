@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageIcon>package-icon.png</PackageIcon>
-    <Version>1.2.2</Version>
+    <Version>1.2.3</Version>
     <Authors>SkyCD contributors</Authors>
     <Description>Path, stream and authorized file utilities shared by SkyCD and its plugins.</Description>
+    <PackageTags>filesystem;files;paths;streams;io;utilities</PackageTags>
     <PackageLicenseExpression>MIT AND BSD-2-Clause</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/SkyCD/SkyCD.IO.FileSystem</RepositoryUrl>
