@@ -119,7 +119,7 @@ Tests are xUnit (`xunit` 2.9.3, `Microsoft.NET.Test.Sdk` 18.0.1) in `tests/SkyCD
 - PRs target `main`, start with `Fixes #<issue-number>: <issue title>`, and list the commands from Testing & Quality that you ran.
 - Before committing, run `dotnet format --verify-no-changes` from the repository root.
 - New NuGet dependencies must pass the SkyCD license gate, which accepts permissive licenses only and rejects GPL, LGPL, AGPL, SSPL-1.0 and CC-BY-NC: https://github.com/SkyCD/SkyCD/blob/main/docs/legal/dependency-policy.md.
-- License: MIT per `LICENSE` for the code in this repository. Material belonging to someone else is in the section below, and the project keeps `<PackageLicenseExpression>MIT AND BSD-2-Clause</PackageLicenseExpression>` to match it.
+- Material belonging to someone else is in the section below, and the project keeps `<PackageLicenseExpression>MIT AND BSD-2-Clause</PackageLicenseExpression>` to match it.
 
 ## Third-party licenses
 
