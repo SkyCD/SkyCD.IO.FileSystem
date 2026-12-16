@@ -10,11 +10,11 @@ This library handles the awkward parts of reading and writing files for any prog
 
 ## Why this library?
 
-- It stands alone: the project declares no reference to a host application or a plugin SDK, and no UI toolkit, so a console program and a desktop program use it on equal terms.
-- It asks almost nothing extra: one package reference, the [Gio bindings](https://github.com/gircore/gir.core) reached only from the Linux GVfs replacement path. Everything else is the base class library, listed in `src/SkyCD.IO.FileSystem/SkyCD.IO.FileSystem.csproj`.
-- One assembly covers Windows, Linux and macOS, and the platform is chosen at run time with `OperatingSystem` checks, so there is no per-OS package or build flag to pick.
-- The surface stays small: nine public types and seven public methods. The GVfs helper is `internal` and reachable only from the test assembly.
-- Restore is reproducible: the resolved versions are committed to a lock file, so a fresh clone gets what CI got.
+It costs one package reference, the [Gio bindings](https://github.com/gircore/gir.core) reached only from the Linux
+GVfs replacement path, and nothing else: no host application, no plugin SDK, no UI toolkit, so a console program and a
+desktop program use it on equal terms. One assembly covers Windows, Linux and macOS and picks the platform at run time
+with `OperatingSystem` checks, so there is no per-OS package or build flag to choose. The GVfs helper is `internal` and
+reachable only from the test assembly, so a caller works with path repair and safe writes and never touches it.
 
 ## Installation
 
