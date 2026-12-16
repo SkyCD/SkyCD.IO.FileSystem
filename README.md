@@ -1,19 +1,136 @@
+[![License](https://img.shields.io/github/license/SkyCD/SkyCD.IO.FileSystem?style=flat-square&label=license&color=blue&logo=opensourceinitiative&logoColor=white)](https://github.com/SkyCD/SkyCD.IO.FileSystem/blob/main/LICENSE)
+[![Release](https://img.shields.io/github/v/release/SkyCD/SkyCD.IO.FileSystem?style=flat-square&sort=semver&logo=github&logoColor=white&label=release&color=brightgreen)](https://github.com/SkyCD/SkyCD.IO.FileSystem/releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/SkyCD/SkyCD.IO.FileSystem/ci.yml?style=flat-square&branch=main&logo=github&logoColor=white&label=build)](https://github.com/SkyCD/SkyCD.IO.FileSystem/actions/workflows/ci.yml?branch=main)
+[![NuGet downloads](https://img.shields.io/nuget/dt/SkyCD.IO.FileSystem?style=flat-square&logo=nuget&logoColor=white&label=NuGet%20downloads)](https://www.nuget.org/packages/SkyCD.IO.FileSystem)
+[![.NET](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FSkyCD%2FSkyCD.IO.FileSystem%2Fmain%2FDirectory.Build.props&query=%2F%2FTargetFramework%5B1%5D&label=.NET&color=512BD4&logo=dotnet&logoColor=white)](https://learn.microsoft.com/en-us/dotnet/core/versions/)
+
 # SkyCD.IO.FileSystem
 
-.NET 10 helpers for path handling, bounded stream copies, and authorized file replacement.
+This library handles the awkward parts of reading and writing files for any program that accepts a path it did not build itself. Names carried over from an older archive or a program written for another system arrive with backslashes, doubled separators, `.` and `..` segments, or characters Windows will not store: it puts the usable ones into one readable form and marks the ones that would land outside the folder you picked, so a stray `..` cannot overwrite something elsewhere. A path that is too long or otherwise unusable on the current system can be skipped instead of stopping a whole import. Writing back is careful in the same way: new content is staged as a hidden copy in the same folder as the file it replaces and moved into place only at the end, so a refused, unauthorized or interrupted write leaves the file you already had, and a folder on another disk or a share is handled no differently. Files owned by the system can still be replaced after one approval on Windows, Linux or macOS.
 
-- `Path` normalizes archive and package entry names and resolves destinations lexically under a root. Callers select format rules and manage the extraction directory.
-  Normalization reports whether the name is safe for extraction. Requiring a safe name or resolving an out-of-root destination throws a specific exception.
-  Use `ResolveUnderRootOrNull` when an out-of-root destination should be skipped.
-- `Stream` copies up to a caller-supplied byte limit and leaves both streams open. The caller owns cleanup if a copy fails.
+## Why this library?
 
-Path result records live in `SkyCD.IO.FileSystem.Results`, rule enums in `SkyCD.IO.FileSystem.Enums`, and exceptions in `SkyCD.IO.FileSystem.Exceptions`.
+- It stands alone: the project declares no reference to a host application or a plugin SDK, and no UI toolkit, so a console program and a desktop program use it on equal terms.
+- It asks almost nothing extra: one package reference, the [Gio bindings](https://github.com/gircore/gir.core) reached only from the Linux GVfs replacement path. Everything else is the base class library, listed in `src/SkyCD.IO.FileSystem/SkyCD.IO.FileSystem.csproj`.
+- One assembly covers Windows, Linux and macOS, and the platform is chosen at run time with `OperatingSystem` checks, so there is no per-OS package or build flag to pick.
+- The surface stays small: nine public types and seven public methods. The GVfs helper is `internal` and reachable only from the test assembly.
+- Restore is reproducible: the resolved versions are committed to a lock file, so a fresh clone gets what CI got.
 
-In files that also use `System.IO.Path`, alias this package's class with `using FsPath = SkyCD.IO.FileSystem.Path;`.
+## Installation
 
-Run the checks with `dotnet test SkyCD.IO.FileSystem.slnx -c Release`. A matching version tag on `main` publishes the package to SkyCD's GitHub Packages feed.
+### From the SkyCD NuGet feed
 
+Pushing a `v*` tag publishes the package to GitHub Packages. That feed needs a GitHub token with `read:packages` even for a public package, so configure the credential before adding the source:
 
-`AuthorizedFile.ReplaceFileWithAuthorizationAsync` atomically replaces a destination with staged bytes. For authorization, supply an app-owned relaunch command and the entry assembly path for framework-dependent launches. The app forwards the two paths to the same API with no command in its relaunch handler. On Linux, GVfs admin support is preferred when available, and declined GVfs authorization does not trigger a second prompt. Native GIO is used only for authorized Linux replacements.
+```powershell
+dotnet nuget add source https://nuget.pkg.github.com/SkyCD/index.json --name skycd
+dotnet add package SkyCD.IO.FileSystem --version 1.2.1
+```
 
-See THIRD-PARTY-NOTICES.txt for the BSD 2-Clause notice covering the authorized replacement code transferred from SkyCD. Other filesystem helpers are MIT-licensed.
+Add a package source mapping for the `SkyCD.*` pattern so this feed, and not another one, supplies the package.
+
+### From source
+
+You need the current .NET SDK, which is what CI installs. There are no submodules and no native build tool.
+
+```powershell
+git clone git@github.com:SkyCD/SkyCD.IO.FileSystem.git
+cd SkyCD.IO.FileSystem
+dotnet restore SkyCD.IO.FileSystem.slnx --locked-mode
+dotnet pack src/SkyCD.IO.FileSystem -c Release -o artifacts
+dotnet nuget add source ./artifacts --name skycd-local
+```
+
+To exercise the GVfs path at run time on Linux, the native GIO and GVfs libraries must be installed and GVfs must offer the `admin` scheme; otherwise the code falls back to `pkexec`.
+
+## Usage
+
+Every type, member and result in the examples below is part of the public API. Because `System.IO.Path` has the same short name, alias this class where both appear: `using FsPath = SkyCD.IO.FileSystem.Path;`.
+
+```csharp
+using SkyCD.IO.FileSystem.Enums;
+using FsPath = SkyCD.IO.FileSystem.Path;
+
+const string root = "/data/extract";
+
+// "library\net10.0/plugin.dll/ " becomes "library/net10.0/plugin.dll".
+var (name, safe) = FsPath.NormalizeEntryName(@"library\net10.0/plugin.dll/ ");
+
+// A name that could escape the folder is reported instead of accepted.
+bool traversalIsSafe = FsPath.NormalizeEntryName("folder/../parent").Safe;   // false
+
+string target = FsPath.ResolveUnderRoot(root, "folder/item.txt");
+string? skipped = FsPath.ResolveUnderRootOrNull(root, "../backup/item.txt"); // null
+```
+
+```csharp
+using SkyCD.IO.FileSystem.Exceptions;
+
+try
+{
+    string entry = FsPath.NormalizeSafeEntryName("./folder/item.txt",
+        EntryPathRules.SkipCurrentDirectorySegments | EntryPathRules.RejectControlCharacters);
+    string full = FsPath.ResolveUnderRoot(root, entry);
+}
+catch (UnsafeEntryNameException exception)
+{
+    Console.Error.WriteLine(exception.EntryName);
+}
+catch (PathOutsideRootException exception)
+{
+    Console.Error.WriteLine(exception.Root);
+}
+```
+
+```csharp
+using System.Reflection;
+using FsStream = SkyCD.IO.FileSystem.Stream;
+
+long copied = FsStream.CopyBounded(source, destination, maxBytes: 81_920);
+
+// Commit with the rights this process already has by passing no authorization command.
+bool replaced = await AuthorizedFile.ReplaceFileWithAuthorizationAsync(staged, destination);
+
+// Otherwise supply an app-owned relaunch command, plus the entry assembly for a
+// framework-dependent launch. The relaunched process calls back with no command.
+bool authorized = await AuthorizedFile.ReplaceFileWithAuthorizationAsync(staged, destination,
+    authorizationCommand: "/app/skycd --apply-replacement",
+    entryAssemblyPath: Assembly.GetEntryAssembly()?.Location);
+```
+
+What a caller has to know: `ReplaceFileWithAuthorizationAsync` returns `false` instead of throwing for a relative path, a missing staged file, a declined authorization or an unwritable destination, and it leaves the destination untouched and the staged file open and in place. On Linux, GVfs `admin` support is tried first, and a declined GVfs authorization returns `false` without a second prompt. `NormalizeEntryName` throws `EmptyEntryNameException` for empty or whitespace input, `NormalizeSafeEntryName` throws `UnsafeEntryNameException`, and `ResolveUnderRoot` throws `PathOutsideRootException`; the `…OrNull` overload answers `null` for an out-of-root destination, and also for a malformed, too-long or unsupported path when you pass `skipInvalidPaths: true`. Both `CopyBounded` overloads leave the streams open and never write past the limit, so bytes up to the limit stay in the destination and the caller cleans up a failed copy; the async overload checks its `CancellationToken` before reading. Every comparison is ordinal or ordinal-ignore-case: root containment is case-insensitive on Windows and case-sensitive elsewhere. Nothing here creates or deletes the extraction directory; you pick the rules and you own the folder.
+
+## Testing & Quality
+
+From `.github/workflows/ci.yml`, display name "Filesystem package", in job order:
+
+```sh
+dotnet restore SkyCD.IO.FileSystem.slnx --locked-mode
+dotnet format --verify-no-changes --no-restore --verbosity minimal
+dotnet test SkyCD.IO.FileSystem.slnx -c Release --no-restore
+dotnet pack src/SkyCD.IO.FileSystem -c Release --no-restore -o artifacts
+test "$GITHUB_REF_NAME" = "v$(dotnet msbuild src/SkyCD.IO.FileSystem -getProperty:PackageVersion)"
+```
+
+The last line runs only on a `v*` tag on the Linux job, so the tag must match `<Version>` in the csproj. The `package` job runs on an `ubuntu-latest` and `windows-latest` matrix, and the workflow installs the .NET SDK version it pins via `actions/setup-dotnet`; the repository has no `global.json`. On a tag the `.nupkg` is uploaded with `if-no-files-found: error`, and the `publish` job pushes it to `https://nuget.pkg.github.com/SkyCD/index.json` with `GITHUB_TOKEN` and `--skip-duplicate`.
+
+Tests are xUnit (`xunit` 2.9.3, `Microsoft.NET.Test.Sdk` 18.0.1) in `tests/SkyCD.IO.FileSystem.Tests`: 16 test methods and 26 cases across `PathTests`, `StreamTests`, `AuthorizedFileTests` and `GvfsFileReplacementTests`. The two GVfs commit tests exit early off Linux, so that path is only really exercised on a Linux runner. `Directory.Build.props` is where the single `TargetFramework`, `Nullable` and `RestorePackagesWithLockFile` are set; it sets no `TreatWarningsAsErrors`, and this workflow has no license-scan or SBOM step, so new dependencies are covered only by the license gate below. The one package reference is `GirCore.Gio-2.0` at `[0.8.1]`, and `src/SkyCD.IO.FileSystem/packages.lock.json` records the resolved version and content hash for it and for the transitive `GirCore.GObject-2.0` and `GirCore.GLib-2.0`, which is what makes the `--locked-mode` restore above meaningful. The csproj packs `LICENSE`, `THIRD-PARTY-NOTICES.txt` and this README into the package through `PackageReadmeFile` and `<None ... Pack="true">`, so this text ships to consumers.
+
+## Contributing
+
+- Report a bug at https://github.com/SkyCD/SkyCD.IO.FileSystem/issues/new with the package version, the OS and a minimal repro. For symptoms a user sees inside SkyCD itself, file them in the host repository `SkyCD/SkyCD`.
+- Open an issue first if none covers your change, then branch from `main` as `<issue>-<short-slug>`, one issue per branch.
+- Commit messages begin with the issue number, for example `[3065] Add authorized file replacement`.
+- PRs target `main`, start with `Fixes #<issue-number>: <issue title>`, and list the commands from Testing & Quality that you ran.
+- Before committing, run `dotnet format --verify-no-changes` from the repository root.
+- New NuGet dependencies must pass the SkyCD license gate, which accepts permissive licenses only and rejects GPL, LGPL, AGPL, SSPL-1.0 and CC-BY-NC: https://github.com/SkyCD/SkyCD/blob/main/docs/legal/dependency-policy.md.
+- License: MIT per `LICENSE` for the code in this repository. Material belonging to someone else is in the section below, and the project keeps `<PackageLicenseExpression>MIT AND BSD-2-Clause</PackageLicenseExpression>` to match it.
+
+## Third-party licenses
+
+| Component | Role here | License | Upstream |
+| --- | --- | --- | --- |
+| [GirCore Gio bindings](https://github.com/gircore/gir.core) | the GVfs and file calls behind authorized replacement on Linux | MIT | gircore/gir.core |
+| [SkyCD](https://github.com/SkyCD/SkyCD) | code incorporated into `AuthorizedFile.cs`, `GvfsFileReplacement.cs` and their tests | BSD-2-Clause | SkyCD/SkyCD |
+
+The MIT string is that project's `license.txt`, which its package manifest also declares; it covers the transitive GObject and GLib binding packages as well. The BSD-2-Clause notice is quoted in full in `THIRD-PARTY-NOTICES.txt`, which the package ships next to `LICENSE`, and it applies to code taken from the host repository, which is why it is listed here rather than folded into the license above; keep both notices intact when you touch those files. The GVfs path binds the GIO library the operating system installs, which this package neither ships nor re-licenses, and nothing here bundles artwork or generated data.
