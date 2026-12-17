@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageIcon>package-icon.png</PackageIcon>
-    <Version>1.2.3</Version>
+    <Version>1.3.0</Version>
     <Authors>SkyCD contributors</Authors>
     <Description>Path, stream and authorized file utilities shared by SkyCD and its plugins.</Description>
     <PackageTags>filesystem;files;paths;streams;io;utilities</PackageTags>
