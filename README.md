@@ -21,7 +21,7 @@ reachable only from the test assembly, so a caller works with path repair and sa
 ### From NuGet.org
 
 ```sh
-dotnet add package SkyCD.IO.FileSystem --version 1.2.3
+dotnet add package SkyCD.IO.FileSystem --version 1.3.0
 ```
 
 ### From source
@@ -93,6 +93,17 @@ bool authorized = await AuthorizedFile.ReplaceFileWithAuthorizationAsync(staged,
     entryAssemblyPath: Assembly.GetEntryAssembly()?.Location);
 ```
 
+```csharp
+using SkyCD.IO.FileSystem.Enums;
+
+if (FileAttributesParser.TryParse(storedValue, out var attributes))
+{
+    bool hidden = attributes.HasFlag(FileAttributes.Hidden);
+}
+```
+
+`FileAttributes` is a `[Flags]` enum covering the Windows attribute bits, including `Pinned`, `Unpinned`, recall and strictly sequential flags that `System.IO.FileAttributes` does not define. `FileAttributesParser.TryParse` accepts integral values, enum values and decimal strings, preserves unknown bits as the raw mask, and rejects readable text such as `"ReadOnly, Archive"`; localizing flag names remains the caller's concern.
+
 What a caller has to know: `ReplaceFileWithAuthorizationAsync` returns `false` instead of throwing for a relative path, a missing staged file, a declined authorization or an unwritable destination, and it leaves the destination untouched and the staged file open and in place. On Linux, GVfs `admin` support is tried first, and a declined GVfs authorization returns `false` without a second prompt. `NormalizeEntryName` throws `EmptyEntryNameException` for empty or whitespace input, `NormalizeSafeEntryName` throws `UnsafeEntryNameException`, and `ResolveUnderRoot` throws `PathOutsideRootException`; the `…OrNull` overload answers `null` for an out-of-root destination, and also for a malformed, too-long or unsupported path when you pass `skipInvalidPaths: true`. Both `CopyBounded` overloads leave the streams open and never write past the limit, so bytes up to the limit stay in the destination and the caller cleans up a failed copy; the async overload checks its `CancellationToken` before reading. Every comparison is ordinal or ordinal-ignore-case: root containment is case-insensitive on Windows and case-sensitive elsewhere. Nothing here creates or deletes the extraction directory; you pick the rules and you own the folder.
 
 ## Testing & Quality
@@ -109,7 +120,7 @@ test "$GITHUB_REF_NAME" = "v$(dotnet msbuild src/SkyCD.IO.FileSystem -getPropert
 
 The last line runs only on a `v*` tag on the Linux job, so the tag must match `<Version>` in the csproj. The `package` job runs on a Linux, Windows, and macOS ARM64 matrix, and the workflow installs the .NET SDK version it pins via `actions/setup-dotnet`; the repository has no `global.json`. On a tag the `.nupkg` is uploaded with `if-no-files-found: error`, and the `publish` job pushes it to `https://api.nuget.org/v3/index.json` using NuGet.org Trusted Publishing.
 
-Tests are xUnit (`xunit` 2.9.3, `Microsoft.NET.Test.Sdk` 18.0.1) in `tests/SkyCD.IO.FileSystem.Tests`: 16 test methods and 26 cases across `PathTests`, `StreamTests`, `AuthorizedFileTests` and `GvfsFileReplacementTests`. The two GVfs commit tests exit early off Linux, so that path is only really exercised on a Linux runner. `Directory.Build.props` is where the single `TargetFramework`, `Nullable` and `RestorePackagesWithLockFile` are set; it sets no `TreatWarningsAsErrors`, and this workflow has no license-scan or SBOM step, so new dependencies are covered only by the license gate below. The one package reference is `GirCore.Gio-2.0` at `[0.8.1]`, and `src/SkyCD.IO.FileSystem/packages.lock.json` records the resolved version and content hash for it and for the transitive `GirCore.GObject-2.0` and `GirCore.GLib-2.0`, which is what makes the `--locked-mode` restore above meaningful. The csproj packs `LICENSE`, `THIRD-PARTY-NOTICES.txt` and this README into the package through `PackageReadmeFile` and `<None ... Pack="true">`, so this text ships to consumers.
+Tests are xUnit (`xunit` 2.9.3, `Microsoft.NET.Test.Sdk` 18.0.1) in `tests/SkyCD.IO.FileSystem.Tests`: 24 test methods and 47 cases across `PathTests`, `StreamTests`, `AuthorizedFileTests`, `GvfsFileReplacementTests` and `FileAttributesParserTests`. The two GVfs commit tests exit early off Linux, so that path is only really exercised on a Linux runner. `Directory.Build.props` is where the single `TargetFramework`, `Nullable` and `RestorePackagesWithLockFile` are set; it sets no `TreatWarningsAsErrors`, and this workflow has no license-scan or SBOM step, so new dependencies are covered only by the license gate below. The one package reference is `GirCore.Gio-2.0` at `[0.8.1]`, and `src/SkyCD.IO.FileSystem/packages.lock.json` records the resolved version and content hash for it and for the transitive `GirCore.GObject-2.0` and `GirCore.GLib-2.0`, which is what makes the `--locked-mode` restore above meaningful. The csproj packs `LICENSE`, `THIRD-PARTY-NOTICES.txt` and this README into the package through `PackageReadmeFile` and `<None ... Pack="true">`, so this text ships to consumers.
 
 ## Contributing
 
