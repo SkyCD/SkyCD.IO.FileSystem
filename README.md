@@ -40,10 +40,11 @@ To exercise the GVfs path at run time on Linux, the native GIO and GVfs librarie
 
 ## Usage
 
-Every type, member and result in the examples below is part of the public API. Because `System.IO.Path` has the same short name, alias this class where both appear: `using FsPath = SkyCD.IO.FileSystem.Path;`.
+The entry points are the static `Path`, `Stream`, `AuthorizedFile` and `FileAttributesParser` classes. Because `System.IO.Path` has the same short name, alias this class when both appear: `using FsPath = SkyCD.IO.FileSystem.Path;`.
+
+### Normalize and resolve entry names
 
 ```csharp
-using SkyCD.IO.FileSystem.Enums;
 using FsPath = SkyCD.IO.FileSystem.Path;
 
 const string root = "/data/extract";
@@ -58,7 +59,10 @@ string target = FsPath.ResolveUnderRoot(root, "folder/item.txt");
 string? skipped = FsPath.ResolveUnderRootOrNull(root, "../backup/item.txt"); // null
 ```
 
+To apply rules and handle an unsafe name explicitly:
+
 ```csharp
+using SkyCD.IO.FileSystem.Enums;
 using SkyCD.IO.FileSystem.Exceptions;
 
 try
@@ -77,6 +81,14 @@ catch (PathOutsideRootException exception)
 }
 ```
 
+- `NormalizeEntryName` throws `EmptyEntryNameException` for empty or whitespace input.
+- `NormalizeSafeEntryName` throws `UnsafeEntryNameException`, and `ResolveUnderRoot` throws `PathOutsideRootException`.
+- The `…OrNull` overloads return `null` for an out-of-root destination, and also for a malformed, too-long or unsupported path when you pass `skipInvalidPaths: true`.
+- Every comparison is ordinal or ordinal-ignore-case: root containment is case-insensitive on Windows and case-sensitive elsewhere.
+- Nothing here creates or deletes the extraction directory; you pick the rules and you own the folder.
+
+### Copy and replace files
+
 ```csharp
 using System.Reflection;
 using FsStream = SkyCD.IO.FileSystem.Stream;
@@ -93,6 +105,12 @@ bool authorized = await AuthorizedFile.ReplaceFileWithAuthorizationAsync(staged,
     entryAssemblyPath: Assembly.GetEntryAssembly()?.Location);
 ```
 
+- `CopyBounded` leaves the streams open and never writes past the limit, so bytes up to the limit stay in the destination and the caller cleans up a failed copy; the async overload checks its `CancellationToken` before reading.
+- `ReplaceFileWithAuthorizationAsync` returns `false` instead of throwing for a relative path, a missing staged file, a declined authorization or an unwritable destination, and it leaves the destination untouched and the staged file open and in place.
+- On Linux, GVfs `admin` support is tried first, and a declined GVfs authorization returns `false` without a second prompt.
+
+### Read file attributes
+
 ```csharp
 using SkyCD.IO.FileSystem.Enums;
 
@@ -102,9 +120,11 @@ if (FileAttributesParser.TryParse(storedValue, out var attributes))
 }
 ```
 
-`FileAttributes` is a 64-bit `[Flags]` enum. Its low bits keep the Windows `System.IO.FileAttributes` values (including `Pinned`, `Unpinned`, recall and strictly sequential flags that .NET does not define), and upper bits carry Linux and macOS traits: `Executable`, `SymbolicLink`, `Immutable`, `AppendOnly`, `SetUserId`, `SetGroupId` and `StickyBit`. `Hidden` is shared with Unix dotfiles and `ReadOnly` with read-only Unix permissions. `FileAttributesParser.TryParse` accepts integral values, enum values and decimal strings, preserves unknown bits as the raw mask, and rejects readable text such as `"ReadOnly, Archive"`; localizing flag names remains the caller's concern. `FromSystemFileAttributes` maps the cross-platform `System.IO.FileAttributes` value, `FromUnixFileMode` maps executable bits, missing write bits and set-user/set-group/sticky bits, and `FromUnixMetadata` combines those with dotfile hidden, symlink, immutable and append-only traits. `TryRead` inspects an existing path using the current platform's mapping (Windows system attributes; Unix mode bits, dotfile and symlink metadata); immutable and append-only flags are supplied by the caller through `FromUnixMetadata` because .NET exposes no portable immutable API.
+`FileAttributes` is a 64-bit flags enum. Its low bits keep the Windows `System.IO.FileAttributes` values (including `Pinned`, `Unpinned`, recall and strictly sequential flags that .NET does not define), and its upper bits carry Linux and macOS traits: `Executable`, `SymbolicLink`, `Immutable`, `AppendOnly`, `SetUserId`, `SetGroupId` and `StickyBit`. `Hidden` is shared with Unix dotfiles and `ReadOnly` with read-only Unix permissions.
 
-What a caller has to know: `ReplaceFileWithAuthorizationAsync` returns `false` instead of throwing for a relative path, a missing staged file, a declined authorization or an unwritable destination, and it leaves the destination untouched and the staged file open and in place. On Linux, GVfs `admin` support is tried first, and a declined GVfs authorization returns `false` without a second prompt. `NormalizeEntryName` throws `EmptyEntryNameException` for empty or whitespace input, `NormalizeSafeEntryName` throws `UnsafeEntryNameException`, and `ResolveUnderRoot` throws `PathOutsideRootException`; the `…OrNull` overload answers `null` for an out-of-root destination, and also for a malformed, too-long or unsupported path when you pass `skipInvalidPaths: true`. Both `CopyBounded` overloads leave the streams open and never write past the limit, so bytes up to the limit stay in the destination and the caller cleans up a failed copy; the async overload checks its `CancellationToken` before reading. Every comparison is ordinal or ordinal-ignore-case: root containment is case-insensitive on Windows and case-sensitive elsewhere. Nothing here creates or deletes the extraction directory; you pick the rules and you own the folder.
+- `FileAttributesParser.TryParse` accepts integral values, enum values and decimal strings, preserves unknown bits as the raw mask, and rejects readable text such as `"ReadOnly, Archive"`. Localizing flag names remains the caller's concern.
+- `FromSystemFileAttributes` maps the cross-platform `System.IO.FileAttributes` value, `FromUnixFileMode` maps executable bits, missing write bits and set-user/set-group/sticky bits, and `FromUnixMetadata` combines those with dotfile hidden, symlink, immutable and append-only traits. `TryRead` inspects an existing path using the current platform's mapping (Windows system attributes; Unix mode bits, dotfile and symlink metadata).
+- Immutable and append-only flags are supplied by the caller through `FromUnixMetadata`, because .NET exposes no portable immutable API.
 
 ## Testing & Quality
 
