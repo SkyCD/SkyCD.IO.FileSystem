@@ -7,10 +7,31 @@ using SystemStream = System.IO.Stream;
 
 namespace SkyCD.IO.FileSystem;
 
-/// <summary>Copies data between streams without taking ownership of them.</summary>
+/// <summary>Reads and copies data from streams without taking ownership of them.</summary>
 public static class Stream
 {
     private const int CopyBufferBytes = 81_920;
+
+    /// <summary>Opens a read-only range of the source stream, leaving the source open.</summary>
+    /// <remarks>
+    /// Seekable sources preserve their position during range reads; forward-only sources accept
+    /// offset zero and advance from their current position. Use the source and its ranges sequentially.
+    /// </remarks>
+    /// <exception cref="ForwardOnlyFileRangeException">A forward-only source was given a nonzero offset.</exception>
+    public static SystemStream OpenRange(SystemStream source, long offset, long length)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentOutOfRangeException.ThrowIfNegative(offset);
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+
+        if (source.CanSeek)
+            return new FileRangeStream(source, offset, Math.Min(length, Math.Max(0, source.Length - offset)));
+
+        if (offset != 0)
+            throw new ForwardOnlyFileRangeException();
+
+        return new FileRangeStream(source, 0, length);
+    }
 
     /// <summary>Copies up to <paramref name="maxBytes"/> and returns the byte count.</summary>
     /// <exception cref="StreamCopyLimitExceededException">The source exceeds the byte limit.</exception>

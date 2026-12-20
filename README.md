@@ -21,7 +21,7 @@ reachable only from the test assembly, so a caller works with path repair and sa
 ### From NuGet.org
 
 ```sh
-dotnet add package SkyCD.IO.FileSystem --version 1.3.1
+dotnet add package SkyCD.IO.FileSystem --version 1.4.0
 ```
 
 ### From source
@@ -87,11 +87,13 @@ catch (PathOutsideRootException exception)
 - Every comparison is ordinal or ordinal-ignore-case: root containment is case-insensitive on Windows and case-sensitive elsewhere.
 - Nothing here creates or deletes the extraction directory; you pick the rules and you own the folder.
 
-### Copy and replace files
+### Read ranges, copy and replace files
 
 ```csharp
 using System.Reflection;
 using FsStream = SkyCD.IO.FileSystem.Stream;
+
+using var range = FsStream.OpenRange(source, offset: 100, length: 20);
 
 long copied = FsStream.CopyBounded(source, destination, maxBytes: 81_920);
 
@@ -105,6 +107,7 @@ bool authorized = await AuthorizedFile.ReplaceFileWithAuthorizationAsync(staged,
     entryAssemblyPath: Assembly.GetEntryAssembly()?.Location);
 ```
 
+- `OpenRange` limits reads to the requested range, clamps its length on seekable sources, preserves their position, and leaves the source open. Forward-only sources support offset zero from their current position. Use the source and ranges sequentially.
 - `CopyBounded` leaves the streams open and never writes past the limit, so bytes up to the limit stay in the destination and the caller cleans up a failed copy; the async overload checks its `CancellationToken` before reading.
 - `ReplaceFileWithAuthorizationAsync` returns `false` instead of throwing for a relative path, a missing staged file, a declined authorization or an unwritable destination, and it leaves the destination untouched and the staged file open and in place.
 - On Linux, GVfs `admin` support is tried first, and a declined GVfs authorization returns `false` without a second prompt.
