@@ -1,4 +1,4 @@
-AuthorizedFile.cs, GvfsFileReplacement.cs and associated tests incorporate code from SkyCD/SkyCD under the BSD 2-Clause license.
+AuthorizedFile.cs, GvfsFileReplacement.cs and associated tests incorporate code from SkyCD/SkyCD under the BSD 2-Clause license. FileRangeStream.cs and its associated range tests incorporate code from SkyCD/SkyCD.SDK under the same license.
 
 Copyright (c) 2004, MekDrop
 All rights reserved.
