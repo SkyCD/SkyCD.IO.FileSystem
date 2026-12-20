@@ -13,7 +13,7 @@ This library handles the awkward parts of reading and writing files for any prog
 It costs one package reference, the [Gio bindings](https://github.com/gircore/gir.core) reached only from the Linux
 GVfs replacement path, and nothing else: no host application, no plugin SDK, no UI toolkit, so a console program and a
 desktop program use it on equal terms. One assembly covers Windows, Linux and macOS and picks the platform at run time
-with `OperatingSystem` checks, so there is no per-OS package or build flag to choose. The GVfs helper is `internal` and
+with OperatingSystem checks, so there is no per-OS package or build flag to choose. The GVfs helper is internal and
 reachable only from the test assembly, so a caller works with path repair and safe writes and never touches it.
 
 ## Installation
@@ -36,11 +36,11 @@ dotnet pack src/SkyCD.IO.FileSystem -c Release -o artifacts
 dotnet nuget add source ./artifacts --name skycd-local
 ```
 
-To exercise the GVfs path at run time on Linux, the native GIO and GVfs libraries must be installed and GVfs must offer the `admin` scheme; otherwise the code falls back to `pkexec`.
+To exercise the GVfs path at run time on Linux, the native GIO and GVfs libraries must be installed and GVfs must offer the admin scheme; otherwise the code falls back to pkexec.
 
 ## Usage
 
-The entry points are the static `Path`, `Stream`, `AuthorizedFile` and `FileAttributesParser` classes. Because `System.IO.Path` has the same short name, alias this class when both appear: `using FsPath = SkyCD.IO.FileSystem.Path;`.
+The entry points are the static Path, Stream, AuthorizedFile and FileAttributesParser classes. Because System.IO.Path has the same short name, alias this class when both appear: using FsPath = SkyCD.IO.FileSystem.Path;.
 
 ### Normalize and resolve entry names
 
@@ -81,9 +81,9 @@ catch (PathOutsideRootException exception)
 }
 ```
 
-- `NormalizeEntryName` throws `EmptyEntryNameException` for empty or whitespace input.
-- `NormalizeSafeEntryName` throws `UnsafeEntryNameException`, and `ResolveUnderRoot` throws `PathOutsideRootException`.
-- The `…OrNull` overloads return `null` for an out-of-root destination, and also for a malformed, too-long or unsupported path when you pass `skipInvalidPaths: true`.
+- NormalizeEntryName throws EmptyEntryNameException for empty or whitespace input.
+- NormalizeSafeEntryName throws UnsafeEntryNameException, and ResolveUnderRoot throws PathOutsideRootException.
+- The …OrNull overloads return null for an out-of-root destination, and also for a malformed, too-long or unsupported path when you pass skipInvalidPaths: true.
 - Every comparison is ordinal or ordinal-ignore-case: root containment is case-insensitive on Windows and case-sensitive elsewhere.
 - Nothing here creates or deletes the extraction directory; you pick the rules and you own the folder.
 
@@ -107,10 +107,10 @@ bool authorized = await AuthorizedFile.ReplaceFileWithAuthorizationAsync(staged,
     entryAssemblyPath: Assembly.GetEntryAssembly()?.Location);
 ```
 
-- `OpenRange` limits reads to the requested range, clamps its length on seekable sources, preserves their position, and leaves the source open. Forward-only sources support offset zero from their current position. Use the source and ranges sequentially.
-- `CopyBounded` leaves the streams open and never writes past the limit, so bytes up to the limit stay in the destination and the caller cleans up a failed copy; the async overload checks its `CancellationToken` before reading.
-- `ReplaceFileWithAuthorizationAsync` returns `false` instead of throwing for a relative path, a missing staged file, a declined authorization or an unwritable destination, and it leaves the destination untouched and the staged file open and in place.
-- On Linux, GVfs `admin` support is tried first, and a declined GVfs authorization returns `false` without a second prompt.
+- OpenRange limits reads to the requested range, clamps its length on seekable sources, preserves their position, and leaves the source open. Forward-only sources support offset zero from their current position. Use the source and ranges sequentially.
+- CopyBounded leaves the streams open and never writes past the limit, so bytes up to the limit stay in the destination and the caller cleans up a failed copy; the async overload checks its CancellationToken before reading.
+- ReplaceFileWithAuthorizationAsync returns false instead of throwing for a relative path, a missing staged file, a declined authorization or an unwritable destination, and it leaves the destination untouched and the staged file open and in place.
+- On Linux, GVfs admin support is tried first, and a declined GVfs authorization returns false without a second prompt.
 
 ### Read file attributes
 
@@ -123,15 +123,15 @@ if (FileAttributesParser.TryParse(storedValue, out var attributes))
 }
 ```
 
-`FileAttributes` is a 64-bit flags enum. Its low bits keep the Windows `System.IO.FileAttributes` values (including `Pinned`, `Unpinned`, recall and strictly sequential flags that .NET does not define), and its upper bits carry Linux and macOS traits: `Executable`, `SymbolicLink`, `Immutable`, `AppendOnly`, `SetUserId`, `SetGroupId` and `StickyBit`. `Hidden` is shared with Unix dotfiles and `ReadOnly` with read-only Unix permissions.
+FileAttributes is a 64-bit flags enum. Its low bits keep the Windows System.IO.FileAttributes values (including Pinned, Unpinned, recall and strictly sequential flags that .NET does not define), and its upper bits carry Linux and macOS traits: Executable, SymbolicLink, Immutable, AppendOnly, SetUserId, SetGroupId and StickyBit. Hidden is shared with Unix dotfiles and ReadOnly with read-only Unix permissions.
 
-- `FileAttributesParser.TryParse` accepts integral values, enum values and decimal strings, preserves unknown bits as the raw mask, and rejects readable text such as `"ReadOnly, Archive"`. Localizing flag names remains the caller's concern.
-- `FromSystemFileAttributes` maps the cross-platform `System.IO.FileAttributes` value, `FromUnixFileMode` maps executable bits, missing write bits and set-user/set-group/sticky bits, and `FromUnixMetadata` combines those with dotfile hidden, symlink, immutable and append-only traits. `TryRead` inspects an existing path using the current platform's mapping (Windows system attributes; Unix mode bits, dotfile and symlink metadata).
-- Immutable and append-only flags are supplied by the caller through `FromUnixMetadata`, because .NET exposes no portable immutable API.
+- FileAttributesParser.TryParse accepts integral values, enum values and decimal strings, preserves unknown bits as the raw mask, and rejects readable text such as "ReadOnly, Archive". Localizing flag names remains the caller's concern.
+- FromSystemFileAttributes maps the cross-platform System.IO.FileAttributes value, FromUnixFileMode maps executable bits, missing write bits and set-user/set-group/sticky bits, and FromUnixMetadata combines those with dotfile hidden, symlink, immutable and append-only traits. TryRead inspects an existing path using the current platform's mapping (Windows system attributes; Unix mode bits, dotfile and symlink metadata).
+- Immutable and append-only flags are supplied by the caller through FromUnixMetadata, because .NET exposes no portable immutable API.
 
 ## Testing & Quality
 
-From `.github/workflows/ci.yml`, display name "Filesystem package", in job order:
+From .github/workflows/ci.yml, display name "Filesystem package", in job order:
 
 ```sh
 dotnet restore SkyCD.IO.FileSystem.slnx --locked-mode
@@ -141,24 +141,24 @@ dotnet pack src/SkyCD.IO.FileSystem -c Release --no-restore -o artifacts
 test "$GITHUB_REF_NAME" = "v$(dotnet msbuild src/SkyCD.IO.FileSystem -getProperty:PackageVersion)"
 ```
 
-The last line runs only on a `v*` tag on the Linux job, so the tag must match `<Version>` in the csproj. The `package` job runs on a Linux, Windows, and macOS ARM64 matrix, and the workflow installs the .NET SDK version it pins via `actions/setup-dotnet`; the repository has no `global.json`. On a tag the `.nupkg` is uploaded with `if-no-files-found: error`, and the `publish` job pushes it to `https://api.nuget.org/v3/index.json` using NuGet.org Trusted Publishing.
+The last line runs only on a v\* tag on the Linux job, so the tag must match \<Version\> in the csproj. The package job runs on a Linux, Windows, and macOS ARM64 matrix, and the workflow installs the .NET SDK version it pins via actions/setup-dotnet; the repository has no global.json. On a tag the .nupkg is uploaded with if-no-files-found: error, and the publish job pushes it to https://api.nuget.org/v3/index.json using NuGet.org Trusted Publishing.
 
-Tests are xUnit (`xunit` 2.9.3, `Microsoft.NET.Test.Sdk` 18.0.1) in `tests/SkyCD.IO.FileSystem.Tests`: 31 test methods and 61 cases across `PathTests`, `StreamTests`, `AuthorizedFileTests`, `GvfsFileReplacementTests` and `FileAttributesParserTests`. The two GVfs commit tests exit early off Linux, so that path is only really exercised on a Linux runner. `Directory.Build.props` is where the single `TargetFramework`, `Nullable` and `RestorePackagesWithLockFile` are set; it sets no `TreatWarningsAsErrors`. The one package reference is `GirCore.Gio-2.0` at `[0.8.1]`, and `src/SkyCD.IO.FileSystem/packages.lock.json` records the resolved version and content hash for it and for the transitive `GirCore.GObject-2.0` and `GirCore.GLib-2.0`, which is what makes the `--locked-mode` restore above meaningful. The csproj packs `LICENSE`, `THIRD-PARTY-NOTICES.txt` and this README into the package through `PackageReadmeFile` and `<None ... Pack="true">`, so this text ships to consumers.
+Tests are xUnit (xunit 2.9.3, Microsoft.NET.Test.Sdk 18.0.1) in tests/SkyCD.IO.FileSystem.Tests: 31 test methods and 61 cases across PathTests, StreamTests, AuthorizedFileTests, GvfsFileReplacementTests and FileAttributesParserTests. The two GVfs commit tests exit early off Linux, so that path is only really exercised on a Linux runner. Directory.Build.props is where the single TargetFramework, Nullable and RestorePackagesWithLockFile are set; it sets no TreatWarningsAsErrors. The one package reference is GirCore.Gio-2.0 at \[0.8.1\], and src/SkyCD.IO.FileSystem/packages.lock.json records the resolved version and content hash for it and for the transitive GirCore.GObject-2.0 and GirCore.GLib-2.0, which is what makes the --locked-mode restore above meaningful. The csproj packs LICENSE, THIRD-PARTY-NOTICES.txt and this README into the package through PackageReadmeFile and \<None ... Pack="true"\>, so this text ships to consumers.
 
 ## Contributing
 
-- Report a bug at https://github.com/SkyCD/SkyCD.IO.FileSystem/issues/new with the package version, the OS and a minimal repro. For symptoms a user sees inside SkyCD itself, file them in the host repository `SkyCD/SkyCD`.
-- Open an issue first if none covers your change, then branch from `main` as `<issue>-<short-slug>`, one issue per branch.
-- Commit messages begin with the issue number, for example `[3065] Add authorized file replacement`.
-- PRs target `main`, start with `Fixes #<issue-number>: <issue title>`, and list the commands from Testing & Quality that you ran.
-- Before committing, run `dotnet format --verify-no-changes` from the repository root.
-- Material belonging to someone else is in the section below, and the project keeps `<PackageLicenseExpression>MIT AND BSD-2-Clause</PackageLicenseExpression>` to match it.
+- Report a bug at https://github.com/SkyCD/SkyCD.IO.FileSystem/issues/new with the package version, the OS and a minimal repro. For symptoms a user sees inside SkyCD itself, file them in the host repository SkyCD/SkyCD.
+- Open an issue first if none covers your change, then branch from main as \<issue\>-\<short-slug\>, one issue per branch.
+- Commit messages begin with the issue number, for example \[3065\] Add authorized file replacement.
+- PRs target main, start with Fixes #\<issue-number\>: \<issue title\>, and list the commands from Testing & Quality that you ran.
+- Before committing, run dotnet format --verify-no-changes from the repository root.
+- Material belonging to someone else is in the section below, and the project keeps \<PackageLicenseExpression\>MIT AND BSD-2-Clause\</PackageLicenseExpression\> to match it.
 
 ## Third-party licenses
 
 | Component | Role here | License | Upstream |
 | --- | --- | --- | --- |
 | [GirCore Gio bindings](https://github.com/gircore/gir.core) | the GVfs and file calls behind authorized replacement on Linux | MIT | gircore/gir.core |
-| [SkyCD](https://github.com/SkyCD/SkyCD) | code incorporated into `AuthorizedFile.cs`, `GvfsFileReplacement.cs` and their tests | BSD-2-Clause | SkyCD/SkyCD |
+| [SkyCD](https://github.com/SkyCD/SkyCD) | code incorporated into AuthorizedFile.cs, GvfsFileReplacement.cs and their tests | BSD-2-Clause | SkyCD/SkyCD |
 
-The MIT string is that project's `license.txt`, which its package manifest also declares; it covers the transitive GObject and GLib binding packages as well. The BSD-2-Clause notice is quoted in full in `THIRD-PARTY-NOTICES.txt`, which the package ships next to `LICENSE`, and it applies to code taken from the host repository, which is why it is listed here rather than folded into the license above; keep both notices intact when you touch those files. The GVfs path binds the GIO library the operating system installs, which this package neither ships nor re-licenses, and nothing here bundles artwork or generated data.
+The MIT string is that project's license.txt, which its package manifest also declares; it covers the transitive GObject and GLib binding packages as well. The BSD-2-Clause notice is quoted in full in THIRD-PARTY-NOTICES.txt, which the package ships next to LICENSE, and it applies to code taken from the host repository, which is why it is listed here rather than folded into the license above; keep both notices intact when you touch those files. The GVfs path binds the GIO library the operating system installs, which this package neither ships nor re-licenses, and nothing here bundles artwork or generated data.
