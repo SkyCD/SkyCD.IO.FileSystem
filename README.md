@@ -21,7 +21,7 @@ reachable only from the test assembly, so a caller works with path repair and sa
 ### From NuGet.org
 
 ```sh
-dotnet add package SkyCD.IO.FileSystem --version 1.4.0
+dotnet add package SkyCD.IO.FileSystem --version 1.5.0
 ```
 
 ### From source
