@@ -35,6 +35,8 @@ public sealed class PathTests
         var input = string.Join(SystemPath.PathSeparator, "", first, second, first + SystemPath.DirectorySeparatorChar, upper);
         Assert.Equal(OperatingSystem.IsWindows() ? [first, second] : new[] { first, second, upper }, Path.SplitPathList(input));
         Assert.Empty(Path.SplitPathList(null));
+        Assert.Empty(Path.SplitPathList(string.Empty));
+        Assert.Empty(Path.SplitPathList("  "));
         Assert.Equal(OperatingSystem.IsWindows(), Path.Comparer.Equals(first, upper));
     }
 

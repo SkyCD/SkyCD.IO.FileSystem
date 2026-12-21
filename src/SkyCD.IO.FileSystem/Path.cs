@@ -35,9 +35,14 @@ public static class Path
     /// <summary>Splits a platform-separated path list into distinct normalized absolute paths in input order.</summary>
     public static IReadOnlyList<string> SplitPathList(string? paths)
     {
+        if (string.IsNullOrWhiteSpace(paths))
+        {
+            return [];
+        }
+
         var result = new List<string>();
         var seen = new HashSet<string>(Comparer);
-        foreach (var part in (paths ?? string.Empty).Split(SystemPath.PathSeparator,
+        foreach (var part in paths.Split(SystemPath.PathSeparator,
                      StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var normalized = NormalizeAbsolute(part);
