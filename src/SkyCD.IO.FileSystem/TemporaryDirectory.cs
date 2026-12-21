@@ -16,6 +16,10 @@ public sealed class TemporaryDirectory : IDisposable
 
     public string Path { get; }
 
+    public static implicit operator string(TemporaryDirectory directory) => directory.Path;
+
+    public override string ToString() => Path;
+
     /// <summary>Resolves a relative path lexically within the temporary directory.</summary>
     public string GetFilePath(string relativePath)
     {

@@ -39,6 +39,22 @@ public sealed class TemporaryLeaseTests
     }
 
     [Fact]
+    public void ConvertsTemporaryLeasesToTheirPaths()
+    {
+        using var directory = Directory.CreateTempDirectory();
+        using var file = File.CreateTempFile("file.txt");
+        string directoryPath = directory;
+        string filePath = file;
+        Assert.Equal(directory.Path, directoryPath);
+        Assert.Equal(file.Path, filePath);
+        Assert.Equal(directory.Path, (string)directory);
+        Assert.Equal(file.Path, (string)file);
+        Assert.Equal(directory.Path, directory.ToString());
+        Assert.Equal(file.Path, file.ToString());
+        Assert.True(SystemDirectory.Exists(directory));
+    }
+
+    [Fact]
     public void RejectsPathsOutsideTemporaryDirectory()
     {
         using var workspace = Directory.CreateTempDirectory();

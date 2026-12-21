@@ -17,6 +17,10 @@ public sealed class TemporaryFile : IDisposable
 
     public string Path { get; }
 
+    public static implicit operator string(TemporaryFile file) => file.Path;
+
+    public override string ToString() => Path;
+
     /// <summary>Creates the reserved file and opens it for writing.</summary>
     public System.IO.Stream CreateFile() => File.OpenTemporaryWrite(directory.GetFilePath(SystemPath.GetFileName(Path)));
 
