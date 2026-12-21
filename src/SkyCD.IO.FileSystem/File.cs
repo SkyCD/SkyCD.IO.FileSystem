@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
+using SystemPath = System.IO.Path;
 using SystemFile = System.IO.File;
 using SystemFileAttributes = System.IO.FileAttributes;
 
@@ -10,22 +11,27 @@ namespace SkyCD.IO.FileSystem;
 
 public static class File
 {
-    /// <summary>Creates an empty named file in a private temporary directory.</summary>
-    public static TemporaryFile CreateTempFile(string fileName, string prefix = "skycd-", string? parentDirectory = null) =>
-        new(fileName, prefix, parentDirectory);
+    /// <summary>Checks that a nonempty name is a single filename using the platform's invalid filename characters.</summary>
+    public static bool IsValidFileName(string? fileName) =>
+        !string.IsNullOrWhiteSpace(fileName) && fileName is not ("." or "..") &&
+        !fileName.Contains('/') && !fileName.Contains('\\') &&
+        fileName.IndexOfAny(SystemPath.GetInvalidFileNameChars()) < 0;
 
-    /// <summary>Copies the remaining source bytes to a temporary file and leaves the source open.</summary>
-    public static async Task<TemporaryFile> CopyToTempFileAsync(System.IO.Stream source, string fileName,
-        string prefix = "skycd-", string? parentDirectory = null, CancellationToken cancellationToken = default)
+    /// <summary>Creates an empty temporary file at the supplied path with an open read/write stream.</summary>
+    public static TemporaryFile CreateTempFile(string path) => new(path);
+
+    /// <summary>Copies the remaining source bytes to a temporary file, rewinds its stream and leaves the source open.</summary>
+    public static async Task<TemporaryFile> CopyToTempFileAsync(System.IO.Stream source, string path,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
-        var file = CreateTempFile(fileName, prefix, parentDirectory);
+        var file = CreateTempFile(path);
         try
         {
-            await using var target = new FileStream(file.Path, FileMode.Open, FileAccess.Write, FileShare.None,
-                bufferSize: 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await source.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
+            await source.CopyToAsync(file.Stream, cancellationToken).ConfigureAwait(false);
+            await file.Stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            file.Stream.Position = 0;
             return file;
         }
         catch
@@ -35,10 +41,10 @@ public static class File
         }
     }
 
-    internal static FileStream OpenTemporaryWrite(string path)
+    internal static FileStream OpenTemporaryWrite(string path, FileAccess access = FileAccess.Write,
+        FileShare share = FileShare.None, FileOptions options = FileOptions.None)
     {
-        var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-            bufferSize: 81920);
+        var stream = new FileStream(path, FileMode.CreateNew, access, share, bufferSize: 81920, options);
         if (OperatingSystem.IsWindows())
         {
             try

@@ -1,41 +1,55 @@
 using System;
+using System.IO;
+using System.Threading;
 
+using SystemFile = System.IO.File;
 using SystemPath = System.IO.Path;
 
 namespace SkyCD.IO.FileSystem;
 
-/// <summary>Owns a named temporary file in a private directory.</summary>
+/// <summary>Owns a temporary file and its open read/write stream.</summary>
 public sealed class TemporaryFile : IDisposable
 {
-    private readonly TemporaryDirectory directory;
+    private int disposed;
 
-    internal TemporaryFile(string fileName, string prefix, string? parentDirectory)
+    internal TemporaryFile(string path)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        if (fileName is "." or ".." || fileName.Contains('/') || fileName.Contains('\\') ||
-            fileName.IndexOfAny(SystemPath.GetInvalidFileNameChars()) >= 0)
-        {
-            throw new ArgumentException("A single file name is required.", nameof(fileName));
-        }
-
-        directory = Directory.CreateTempDirectory(prefix, parentDirectory);
-        try
-        {
-            Path = SystemPath.Combine(directory.Path, fileName);
-            using var stream = File.OpenTemporaryWrite(Path);
-        }
-        catch
-        {
-            directory.Dispose();
-            throw;
-        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        Path = SystemPath.GetFullPath(path);
+        Stream = File.OpenTemporaryWrite(Path, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete,
+            FileOptions.Asynchronous);
     }
 
     public string Path { get; }
+
+    public FileStream Stream { get; }
 
     public static implicit operator string(TemporaryFile file) => file.Path;
 
     public override string ToString() => Path;
 
-    public void Dispose() => directory.Dispose();
+    /// <summary>Closes the stream and attempts to delete the owned file.</summary>
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            Stream.Dispose();
+        }
+        finally
+        {
+            try
+            {
+                SystemFile.Delete(Path);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Cleanup is best effort when a file is still held by another process.
+            }
+        }
+    }
 }

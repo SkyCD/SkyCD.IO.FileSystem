@@ -125,13 +125,12 @@ using (var output = workspace.CreateFile("input/data.bin"))
     output.WriteByte(42);
 }
 
-using var temporary = await FsFile.CopyToTempFileAsync(source, "copy.bin");
-string path = temporary.Path;
+using var temporary = await FsFile.CopyToTempFileAsync(source, workspace.GetFilePath("copy.bin"));
+string path = temporary;
+var firstByte = temporary.Stream.ReadByte();
 ```
 
-Both factories create their resources immediately. A temporary directory owns its contents, and a temporary file owns a private directory containing its named file.
-Both accept an optional existing parent directory and attempt cleanup on disposal. A failed or canceled copy
-cleans up its temporary directory and leaves the source stream open. Files created through these APIs use the Windows temporary file attribute when supported.
+Both factories create their resources immediately. A temporary directory owns its contents and may be created under an existing parent directory. A temporary file owns only the file at the supplied path and provides its open read/write stream. Dispose the file to close the stream and delete the file. A failed or canceled copy cleans up the file and leaves the source stream open. Files created through these APIs use the Windows temporary file attribute when supported.
 
 ### Read file attributes
 
