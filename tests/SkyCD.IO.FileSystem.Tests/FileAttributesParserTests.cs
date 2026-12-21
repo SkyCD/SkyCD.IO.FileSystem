@@ -6,6 +6,7 @@ using SystemIOFileAttributes = System.IO.FileAttributes;
 using IoPath = System.IO.Path;
 
 using SystemDirectory = System.IO.Directory;
+using SystemFile = System.IO.File;
 
 namespace SkyCD.IO.FileSystem.Tests;
 
@@ -188,8 +189,8 @@ public sealed class FileAttributesParserTests
         try
         {
             var script = IoPath.Combine(root, ".run.sh");
-            File.WriteAllText(script, "#!/bin/sh\n");
-            File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            SystemFile.WriteAllText(script, "#!/bin/sh\n");
+            SystemFile.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
             Assert.True(FileAttributesParser.TryRead(script, out var attributes));
             Assert.True(attributes.HasFlag(FileAttributes.Hidden));
@@ -197,7 +198,7 @@ public sealed class FileAttributesParserTests
             Assert.False(attributes.HasFlag(FileAttributes.ReadOnly));
 
             var symlink = IoPath.Combine(root, "link");
-            File.CreateSymbolicLink(symlink, script);
+            SystemFile.CreateSymbolicLink(symlink, script);
             Assert.True(FileAttributesParser.TryRead(symlink, out var linkAttributes));
             Assert.True(linkAttributes.HasFlag(FileAttributes.SymbolicLink));
             Assert.False(linkAttributes.HasFlag(FileAttributes.ReparsePoint));
