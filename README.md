@@ -40,7 +40,7 @@ To exercise the GVfs path at run time on Linux, the native GIO and GVfs librarie
 
 ## Usage
 
-The entry points are the static Path, Stream, AuthorizedFile and FileAttributesParser classes. Because System.IO.Path has the same short name, alias this class when both appear: using FsPath = SkyCD.IO.FileSystem.Path;.
+The entry points are the static Path, Directory, File, Stream, AuthorizedFile and FileAttributesParser classes. When using the similarly named System.IO types, use aliases such as `using FsPath = SkyCD.IO.FileSystem.Path;`.
 
 ### Normalize and resolve entry names
 
@@ -111,6 +111,26 @@ bool authorized = await AuthorizedFile.ReplaceFileWithAuthorizationAsync(staged,
 - CopyBounded leaves the streams open and never writes past the limit, so bytes up to the limit stay in the destination and the caller cleans up a failed copy; the async overload checks its CancellationToken before reading.
 - ReplaceFileWithAuthorizationAsync returns false instead of throwing for a relative path, a missing staged file, a declined authorization or an unwritable destination, and it leaves the destination untouched and the staged file open and in place.
 - On Linux, GVfs admin support is tried first, and a declined GVfs authorization returns false without a second prompt.
+
+### Work with temporary files and directories
+
+```csharp
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
+
+using var workspace = FsDirectory.CreateTempDirectory("my-app-");
+workspace.CreateSubdirectory("input");
+using (var output = workspace.CreateFile("input/data.bin"))
+{
+    output.WriteByte(42);
+}
+
+using var temporary = await FsFile.CopyToTempFileAsync(source, workspace.GetFilePath("copy.bin"));
+string path = temporary;
+var firstByte = temporary.Stream.ReadByte();
+```
+
+Both factories create their resources immediately. A temporary directory owns its contents and may be created under an existing parent directory. Disposing it closes temporary file streams created through the library beneath its path before deleting its contents. A temporary file owns only the file at the supplied path and provides its open read/write stream. Dispose the file to close the stream and delete the file. A failed or canceled copy cleans up the file and leaves the source stream open. Files created through these APIs use the Windows temporary file attribute when supported.
 
 ### Read file attributes
 

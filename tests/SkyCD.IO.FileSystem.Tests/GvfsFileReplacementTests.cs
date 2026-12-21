@@ -4,6 +4,7 @@ using IoPath = System.IO.Path;
 using Xunit;
 
 using SystemDirectory = System.IO.Directory;
+using SystemFile = System.IO.File;
 
 namespace SkyCD.IO.FileSystem.Tests;
 
@@ -29,12 +30,12 @@ public sealed class GvfsFileReplacementTests
         {
             var target = IoPath.Combine(directory.FullName, "selected catalog.scd");
             var stagedFile = IoPath.Combine(directory.FullName, "staged.tmp");
-            File.WriteAllText(target, "previous catalog");
+            SystemFile.WriteAllText(target, "previous catalog");
             var targetUri = new Uri(target).AbsoluteUri;
 
             if (stageCatalog)
             {
-                File.WriteAllText(stagedFile, "new catalog");
+                SystemFile.WriteAllText(stagedFile, "new catalog");
                 Assert.True(GvfsFileReplacement.Commit(stagedFile, targetUri));
             }
             else
@@ -43,7 +44,7 @@ public sealed class GvfsFileReplacementTests
                     GvfsFileReplacement.Commit(stagedFile, targetUri));
             }
 
-            Assert.Equal(stageCatalog ? "new catalog" : "previous catalog", File.ReadAllText(target));
+            Assert.Equal(stageCatalog ? "new catalog" : "previous catalog", SystemFile.ReadAllText(target));
             Assert.Empty(directory.GetFiles(".skycd-*.tmp"));
         }
         finally
@@ -63,7 +64,7 @@ public sealed class GvfsFileReplacementTests
         {
             var target = directory.CreateSubdirectory("catalog.scd");
             var stagedFile = IoPath.Combine(directory.FullName, "staged.tmp");
-            File.WriteAllText(stagedFile, "new catalog");
+            SystemFile.WriteAllText(stagedFile, "new catalog");
 
             using var exception = Assert.Throws<GLib.GException>(() =>
                 GvfsFileReplacement.Commit(stagedFile, new Uri(target.FullName).AbsoluteUri));

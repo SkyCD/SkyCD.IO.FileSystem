@@ -5,6 +5,7 @@ using Xunit;
 using IoPath = System.IO.Path;
 
 using SystemDirectory = System.IO.Directory;
+using SystemFile = System.IO.File;
 
 namespace SkyCD.IO.FileSystem.Tests;
 
@@ -18,12 +19,12 @@ public sealed class AuthorizedFileTests
         {
             var staged = IoPath.Combine(root.FullName, "staged.tmp");
             var target = IoPath.Combine(root.FullName, "destination");
-            await File.WriteAllTextAsync(staged, "new");
-            await File.WriteAllTextAsync(target, "old");
+            await SystemFile.WriteAllTextAsync(staged, "new");
+            await SystemFile.WriteAllTextAsync(target, "old");
 
             Assert.True(await AuthorizedFile.ReplaceFileWithAuthorizationAsync(staged, target));
-            Assert.Equal("new", await File.ReadAllTextAsync(target));
-            Assert.Equal("new", await File.ReadAllTextAsync(staged));
+            Assert.Equal("new", await SystemFile.ReadAllTextAsync(target));
+            Assert.Equal("new", await SystemFile.ReadAllTextAsync(staged));
             Assert.Equal(2, root.GetFiles().Length);
         }
         finally
@@ -39,11 +40,11 @@ public sealed class AuthorizedFileTests
         try
         {
             var target = IoPath.Combine(root.FullName, "destination");
-            await File.WriteAllTextAsync(target, "old");
+            await SystemFile.WriteAllTextAsync(target, "old");
 
             Assert.False(await AuthorizedFile.ReplaceFileWithAuthorizationAsync(
                 IoPath.Combine(root.FullName, Guid.NewGuid().ToString("N")), target));
-            Assert.Equal("old", await File.ReadAllTextAsync(target));
+            Assert.Equal("old", await SystemFile.ReadAllTextAsync(target));
             Assert.Single(root.GetFiles());
         }
         finally
