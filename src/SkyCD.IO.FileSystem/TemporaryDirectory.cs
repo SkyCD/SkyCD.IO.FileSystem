@@ -84,25 +84,7 @@ public sealed class TemporaryDirectory : IDisposable
 
         try
         {
-            var directory = new DirectoryInfo(Path);
-            if (OperatingSystem.IsWindows() && directory.Exists &&
-                (directory.Attributes & System.IO.FileAttributes.ReparsePoint) == 0)
-            {
-                var options = new EnumerationOptions
-                {
-                    RecurseSubdirectories = true,
-                    AttributesToSkip = System.IO.FileAttributes.ReparsePoint
-                };
-                foreach (var file in directory.EnumerateFiles("*", options))
-                {
-                    if (file.IsReadOnly)
-                    {
-                        file.IsReadOnly = false;
-                    }
-                }
-            }
-
-            directory.Delete(recursive: true);
+            Directory.DeleteRecursive(Path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

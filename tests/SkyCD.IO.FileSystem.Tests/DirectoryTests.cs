@@ -46,6 +46,20 @@ public sealed class DirectoryTests
     }
 
     [Fact]
+    public void RecursivelyDeletesReadOnlyFiles()
+    {
+        using var root = Directory.CreateTempDirectory();
+        var folder = root.CreateSubdirectory("folder");
+        var file = new FileInfo(System.IO.Path.Combine(folder, "readonly.txt"));
+        SystemFile.WriteAllText(file.FullName, "contents");
+        file.IsReadOnly = true;
+
+        Directory.DeleteRecursive(folder);
+
+        Assert.False(SystemDirectory.Exists(folder));
+    }
+
+    [Fact]
     public async Task RecursiveDeletionHonorsCancellationBeforeStarting()
     {
         using var root = Directory.CreateTempDirectory();
