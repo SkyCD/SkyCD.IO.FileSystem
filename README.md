@@ -112,6 +112,26 @@ bool authorized = await AuthorizedFile.ReplaceFileWithAuthorizationAsync(staged,
 - ReplaceFileWithAuthorizationAsync returns false instead of throwing for a relative path, a missing staged file, a declined authorization or an unwritable destination, and it leaves the destination untouched and the staged file open and in place.
 - On Linux, GVfs admin support is tried first, and a declined GVfs authorization returns false without a second prompt.
 
+### Work with temporary files and directories
+
+```csharp
+using SkyCD.IO.FileSystem;
+
+using var workspace = TemporaryDirectory.Create("my-app-");
+workspace.CreateSubdirectory("input");
+using (var output = workspace.CreateFile("input/data.bin"))
+{
+    output.WriteByte(42);
+}
+
+using var temporary = await TemporaryFile.CopyFromAsync(source, "copy.bin");
+string path = temporary.Path;
+```
+
+A temporary directory owns its contents. A temporary file owns a private directory for its named file.
+Both accept an optional existing parent directory and attempt cleanup on disposal. A failed or canceled copy
+cleans up its temporary directory and leaves the source stream open.
+
 ### Read file attributes
 
 ```csharp
