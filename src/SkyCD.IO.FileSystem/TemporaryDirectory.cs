@@ -12,7 +12,33 @@ public sealed class TemporaryDirectory : IDisposable
 {
     private int disposed;
 
-    internal TemporaryDirectory(string path) => Path = path;
+    internal TemporaryDirectory(string prefix, string? parentDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(prefix);
+        if (prefix.Contains('/') || prefix.Contains('\\') || prefix.IndexOfAny(SystemPath.GetInvalidFileNameChars()) >= 0)
+        {
+            throw new ArgumentException("A directory name prefix is required.", nameof(prefix));
+        }
+
+        if (parentDirectory is null)
+        {
+            Path = SystemDirectory.CreateTempSubdirectory(prefix).FullName;
+            return;
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(parentDirectory);
+        var parent = new DirectoryInfo(parentDirectory);
+        if (!parent.Exists)
+        {
+            throw new DirectoryNotFoundException(parent.FullName);
+        }
+
+        var path = SystemPath.Combine(parent.FullName, prefix + Guid.NewGuid().ToString("N"));
+        var directory = OperatingSystem.IsWindows()
+            ? SystemDirectory.CreateDirectory(path)
+            : SystemDirectory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        Path = directory.FullName;
+    }
 
     public string Path { get; }
 

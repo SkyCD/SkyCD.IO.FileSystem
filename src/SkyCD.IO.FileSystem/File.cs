@@ -3,7 +3,6 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-using SystemPath = System.IO.Path;
 using SystemFile = System.IO.File;
 using SystemFileAttributes = System.IO.FileAttributes;
 
@@ -11,18 +10,9 @@ namespace SkyCD.IO.FileSystem;
 
 public static class File
 {
-    /// <summary>Reserves a path for the specified file name. The caller creates the file when needed.</summary>
-    public static TemporaryFile CreateTempFile(string fileName, string prefix = "skycd-", string? parentDirectory = null)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        if (fileName is "." or ".." || fileName.Contains('/') || fileName.Contains('\\') ||
-            fileName.IndexOfAny(SystemPath.GetInvalidFileNameChars()) >= 0)
-        {
-            throw new ArgumentException("A single file name is required.", nameof(fileName));
-        }
-
-        return new TemporaryFile(Directory.CreateTempDirectory(prefix, parentDirectory), fileName);
-    }
+    /// <summary>Creates an empty named file in a private temporary directory.</summary>
+    public static TemporaryFile CreateTempFile(string fileName, string prefix = "skycd-", string? parentDirectory = null) =>
+        new(fileName, prefix, parentDirectory);
 
     /// <summary>Copies the remaining source bytes to a temporary file and leaves the source open.</summary>
     public static async Task<TemporaryFile> CopyToTempFileAsync(System.IO.Stream source, string fileName,
@@ -33,7 +23,8 @@ public static class File
         var file = CreateTempFile(fileName, prefix, parentDirectory);
         try
         {
-            await using var target = OpenTemporaryWrite(file.Path, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            await using var target = new FileStream(file.Path, FileMode.Open, FileAccess.Write, FileShare.None,
+                bufferSize: 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
             await source.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
             return file;
         }
@@ -44,10 +35,10 @@ public static class File
         }
     }
 
-    internal static FileStream OpenTemporaryWrite(string path, FileOptions options = FileOptions.None)
+    internal static FileStream OpenTemporaryWrite(string path)
     {
         var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-            bufferSize: 81920, options);
+            bufferSize: 81920);
         if (OperatingSystem.IsWindows())
         {
             try

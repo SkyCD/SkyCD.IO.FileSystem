@@ -4,15 +4,31 @@ using SystemPath = System.IO.Path;
 
 namespace SkyCD.IO.FileSystem;
 
-/// <summary>Owns a named temporary file path in a private directory.</summary>
+/// <summary>Owns a named temporary file in a private directory.</summary>
 public sealed class TemporaryFile : IDisposable
 {
     private readonly TemporaryDirectory directory;
 
-    internal TemporaryFile(TemporaryDirectory directory, string fileName)
+    internal TemporaryFile(string fileName, string prefix, string? parentDirectory)
     {
-        this.directory = directory;
-        Path = SystemPath.Combine(directory.Path, fileName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        if (fileName is "." or ".." || fileName.Contains('/') || fileName.Contains('\\') ||
+            fileName.IndexOfAny(SystemPath.GetInvalidFileNameChars()) >= 0)
+        {
+            throw new ArgumentException("A single file name is required.", nameof(fileName));
+        }
+
+        directory = Directory.CreateTempDirectory(prefix, parentDirectory);
+        try
+        {
+            Path = SystemPath.Combine(directory.Path, fileName);
+            using var stream = File.OpenTemporaryWrite(Path);
+        }
+        catch
+        {
+            directory.Dispose();
+            throw;
+        }
     }
 
     public string Path { get; }
@@ -20,9 +36,6 @@ public sealed class TemporaryFile : IDisposable
     public static implicit operator string(TemporaryFile file) => file.Path;
 
     public override string ToString() => Path;
-
-    /// <summary>Creates the reserved file and opens it for writing.</summary>
-    public System.IO.Stream CreateFile() => File.OpenTemporaryWrite(directory.GetFilePath(SystemPath.GetFileName(Path)));
 
     public void Dispose() => directory.Dispose();
 }

@@ -52,6 +52,7 @@ public sealed class TemporaryLeaseTests
         Assert.Equal(directory.Path, directory.ToString());
         Assert.Equal(file.Path, file.ToString());
         Assert.True(SystemDirectory.Exists(directory));
+        Assert.True(SystemFile.Exists(file));
     }
 
     [Fact]
@@ -77,13 +78,14 @@ public sealed class TemporaryLeaseTests
     }
 
     [Fact]
-    public void ReservesNamedFilePathWithoutCreatingFile()
+    public void CreatesEmptyNamedFileImmediately()
     {
         var file = File.CreateTempFile("input.txt");
         var directory = SystemPath.GetDirectoryName(file.Path)!;
         Assert.True(SystemDirectory.Exists(directory));
-        Assert.False(SystemFile.Exists(file.Path));
-        using (var stream = file.CreateFile())
+        Assert.True(SystemFile.Exists(file.Path));
+        Assert.Empty(SystemFile.ReadAllBytes(file.Path));
+        using (var stream = SystemFile.OpenWrite(file.Path))
         {
             stream.WriteByte(42);
         }
@@ -91,6 +93,14 @@ public sealed class TemporaryLeaseTests
         Assert.Equal(new byte[] { 42 }, SystemFile.ReadAllBytes(file.Path));
         file.Dispose();
         Assert.False(SystemDirectory.Exists(directory));
+    }
+
+    [Fact]
+    public void FailedFileCreationRemovesPrivateDirectory()
+    {
+        using var root = Directory.CreateTempDirectory();
+        Assert.ThrowsAny<IOException>(() => File.CreateTempFile(new string('x', 1024), parentDirectory: root.Path));
+        Assert.Empty(SystemDirectory.EnumerateFileSystemEntries(root.Path));
     }
 
     [Fact]
@@ -114,10 +124,6 @@ public sealed class TemporaryLeaseTests
         }
 
         using var named = File.CreateTempFile("named.bin");
-        using (var stream = named.CreateFile())
-        {
-            stream.WriteByte(2);
-        }
 
         using var source = new MemoryStream([3]);
         using var copied = await File.CopyToTempFileAsync(source, "copy.bin");

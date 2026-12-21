@@ -129,7 +129,7 @@ using var temporary = await FsFile.CopyToTempFileAsync(source, "copy.bin");
 string path = temporary.Path;
 ```
 
-A temporary directory owns its contents. A temporary file owns a private directory for its named file.
+Both factories create their resources immediately. A temporary directory owns its contents, and a temporary file owns a private directory containing its named file.
 Both accept an optional existing parent directory and attempt cleanup on disposal. A failed or canceled copy
 cleans up its temporary directory and leaves the source stream open. Files created through these APIs use the Windows temporary file attribute when supported.
 
