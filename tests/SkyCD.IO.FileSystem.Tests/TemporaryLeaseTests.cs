@@ -7,6 +7,7 @@ using Xunit;
 
 using SystemDirectory = System.IO.Directory;
 using SystemPath = System.IO.Path;
+using SystemFile = System.IO.File;
 
 namespace SkyCD.IO.FileSystem.Tests;
 
@@ -15,9 +16,9 @@ public sealed class TemporaryLeaseTests
     [Fact]
     public void CreatesUniquePrivateDirectoriesAndCleansUpContents()
     {
-        using var root = TemporaryDirectory.Create();
-        var workspace = TemporaryDirectory.Create("workspace-", root.Path);
-        using var other = TemporaryDirectory.Create("workspace-", root.Path);
+        using var root = Directory.CreateTempDirectory();
+        var workspace = Directory.CreateTempDirectory("workspace-", root.Path);
+        using var other = Directory.CreateTempDirectory("workspace-", root.Path);
         Assert.NotEqual(workspace.Path, other.Path);
         Assert.Equal(root.Path, SystemPath.GetDirectoryName(workspace.Path));
         var subdirectory = workspace.CreateSubdirectory("nested/child");
@@ -28,7 +29,7 @@ public sealed class TemporaryLeaseTests
             stream.WriteByte(42);
         }
 
-        Assert.Equal(new byte[] { 42 }, File.ReadAllBytes(file));
+        Assert.Equal(new byte[] { 42 }, SystemFile.ReadAllBytes(file));
         Assert.Throws<IOException>(() => workspace.CreateFile("nested/child/data.txt"));
         workspace.Dispose();
         workspace.Dispose();
@@ -40,7 +41,7 @@ public sealed class TemporaryLeaseTests
     [Fact]
     public void RejectsPathsOutsideTemporaryDirectory()
     {
-        using var workspace = TemporaryDirectory.Create();
+        using var workspace = Directory.CreateTempDirectory();
         Assert.Throws<PathOutsideRootException>(() => workspace.GetFilePath("../escape"));
         Assert.Throws<PathOutsideRootException>(() => workspace.CreateFile("..\\escape"));
         Assert.Throws<ArgumentException>(() => workspace.GetFilePath(workspace.Path));
@@ -56,17 +57,17 @@ public sealed class TemporaryLeaseTests
     [InlineData(" ")]
     public void RejectsInvalidTemporaryFileNames(string name)
     {
-        Assert.ThrowsAny<ArgumentException>(() => TemporaryFile.Create(name));
+        Assert.ThrowsAny<ArgumentException>(() => File.CreateTempFile(name));
     }
 
     [Fact]
     public void ReservesNamedFilePathWithoutCreatingFile()
     {
-        var file = TemporaryFile.Create("input.txt");
+        var file = File.CreateTempFile("input.txt");
         var directory = SystemPath.GetDirectoryName(file.Path)!;
         Assert.True(SystemDirectory.Exists(directory));
-        Assert.False(File.Exists(file.Path));
-        File.WriteAllText(file.Path, "input");
+        Assert.False(SystemFile.Exists(file.Path));
+        SystemFile.WriteAllText(file.Path, "input");
         file.Dispose();
         Assert.False(SystemDirectory.Exists(directory));
     }
@@ -76,8 +77,8 @@ public sealed class TemporaryLeaseTests
     {
         using var source = new MemoryStream([1, 2, 3]);
         source.Position = 1;
-        using var file = await TemporaryFile.CopyFromAsync(source, "copy.bin");
-        Assert.Equal(new byte[] { 2, 3 }, File.ReadAllBytes(file.Path));
+        using var file = await File.CopyToTempFileAsync(source, "copy.bin");
+        Assert.Equal(new byte[] { 2, 3 }, SystemFile.ReadAllBytes(file.Path));
         Assert.True(source.CanRead);
         Assert.Equal(3, source.Position);
     }
@@ -85,15 +86,15 @@ public sealed class TemporaryLeaseTests
     [Fact]
     public async Task CopyFailureOrCancellationLeavesNoTemporaryDirectory()
     {
-        using var root = TemporaryDirectory.Create();
+        using var root = Directory.CreateTempDirectory();
         using var source = new MemoryStream([1, 2, 3]);
         source.Dispose();
-        await Assert.ThrowsAsync<ObjectDisposedException>(() => TemporaryFile.CopyFromAsync(source, "failed.bin", parentDirectory: root.Path));
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => File.CopyToTempFileAsync(source, "failed.bin", parentDirectory: root.Path));
         Assert.Empty(SystemDirectory.EnumerateFileSystemEntries(root.Path));
         using var canceled = new CancellationTokenSource();
         canceled.Cancel();
         using var readable = new MemoryStream([1, 2, 3]);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => TemporaryFile.CopyFromAsync(readable, "cancelled.bin",
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => File.CopyToTempFileAsync(readable, "cancelled.bin",
             parentDirectory: root.Path, cancellationToken: canceled.Token));
         Assert.Empty(SystemDirectory.EnumerateFileSystemEntries(root.Path));
     }

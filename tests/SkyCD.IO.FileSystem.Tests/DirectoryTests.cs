@@ -3,6 +3,7 @@ using System.IO;
 using Xunit;
 
 using SystemDirectory = System.IO.Directory;
+using SystemFile = System.IO.File;
 
 namespace SkyCD.IO.FileSystem.Tests;
 
@@ -16,7 +17,7 @@ public sealed class DirectoryTests
         {
             var empty = root.CreateSubdirectory("empty");
             var nonempty = root.CreateSubdirectory("nonempty");
-            File.WriteAllText(System.IO.Path.Combine(nonempty.FullName, "file.txt"), "contents");
+            SystemFile.WriteAllText(System.IO.Path.Combine(nonempty.FullName, "file.txt"), "contents");
             Assert.False(Directory.TryDeleteEmpty(nonempty.FullName));
             Assert.False(Directory.TryDeleteEmpty(System.IO.Path.Combine(root.FullName, "missing")));
             Assert.True(Directory.TryDeleteEmpty(empty.FullName));

@@ -6,6 +6,7 @@ using IoPath = System.IO.Path;
 using System.Threading.Tasks;
 
 using SystemDirectory = System.IO.Directory;
+using SystemFile = System.IO.File;
 
 namespace SkyCD.IO.FileSystem;
 
@@ -122,7 +123,7 @@ public static class AuthorizedFile
         var createdTemporary = false;
         try
         {
-            using var source = File.OpenRead(stagedFile);
+            using var source = SystemFile.OpenRead(stagedFile);
             SystemDirectory.CreateDirectory(directory);
             using (var target = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
             {
@@ -131,7 +132,7 @@ public static class AuthorizedFile
                 target.Flush(flushToDisk: true);
             }
 
-            File.Move(temporary, destination, overwrite: true);
+            SystemFile.Move(temporary, destination, overwrite: true);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -148,7 +149,7 @@ public static class AuthorizedFile
     {
         try
         {
-            File.Delete(path);
+            SystemFile.Delete(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

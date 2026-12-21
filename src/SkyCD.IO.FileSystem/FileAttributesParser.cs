@@ -6,6 +6,7 @@ using System.Security;
 using FileAttributes = SkyCD.IO.FileSystem.Enums.FileAttributes;
 using SystemFileAttributes = System.IO.FileAttributes;
 using SystemPath = System.IO.Path;
+using SystemFile = System.IO.File;
 
 namespace SkyCD.IO.FileSystem;
 
@@ -131,7 +132,7 @@ public static class FileAttributesParser
 
         try
         {
-            var systemAttributes = File.GetAttributes(path);
+            var systemAttributes = SystemFile.GetAttributes(path);
             if (OperatingSystem.IsWindows())
             {
                 attributes = FromSystemFileAttributes(systemAttributes);
@@ -145,7 +146,7 @@ public static class FileAttributesParser
             UnixFileMode? unixMode = null;
             try
             {
-                unixMode = File.GetUnixFileMode(path);
+                unixMode = SystemFile.GetUnixFileMode(path);
             }
             catch (Exception ex) when (ex is PlatformNotSupportedException or IOException or UnauthorizedAccessException)
             {

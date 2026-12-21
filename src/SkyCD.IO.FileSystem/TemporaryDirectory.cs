@@ -12,37 +12,9 @@ public sealed class TemporaryDirectory : IDisposable
 {
     private int disposed;
 
-    private TemporaryDirectory(string path) => Path = path;
+    internal TemporaryDirectory(string path) => Path = path;
 
     public string Path { get; }
-
-    /// <summary>Creates a unique directory in the system temporary directory or a specified existing parent.</summary>
-    public static TemporaryDirectory Create(string prefix = "skycd-", string? parentDirectory = null)
-    {
-        ArgumentNullException.ThrowIfNull(prefix);
-        if (prefix.Contains('/') || prefix.Contains('\\') || prefix.IndexOfAny(SystemPath.GetInvalidFileNameChars()) >= 0)
-        {
-            throw new ArgumentException("A directory name prefix is required.", nameof(prefix));
-        }
-
-        if (parentDirectory is null)
-        {
-            return new TemporaryDirectory(SystemDirectory.CreateTempSubdirectory(prefix).FullName);
-        }
-
-        ArgumentException.ThrowIfNullOrWhiteSpace(parentDirectory);
-        var parent = new DirectoryInfo(parentDirectory);
-        if (!parent.Exists)
-        {
-            throw new DirectoryNotFoundException(parent.FullName);
-        }
-
-        var path = SystemPath.Combine(parent.FullName, prefix + Guid.NewGuid().ToString("N"));
-        var directory = OperatingSystem.IsWindows()
-            ? SystemDirectory.CreateDirectory(path)
-            : SystemDirectory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        return new TemporaryDirectory(directory.FullName);
-    }
 
     /// <summary>Resolves a relative path lexically within the temporary directory.</summary>
     public string GetFilePath(string relativePath)

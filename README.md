@@ -40,7 +40,7 @@ To exercise the GVfs path at run time on Linux, the native GIO and GVfs librarie
 
 ## Usage
 
-The entry points are the static Path, Stream, AuthorizedFile and FileAttributesParser classes. Because System.IO.Path has the same short name, alias this class when both appear: using FsPath = SkyCD.IO.FileSystem.Path;.
+The entry points are the static Path, Directory, File, Stream, AuthorizedFile and FileAttributesParser classes. When using the similarly named System.IO types, use aliases such as `using FsPath = SkyCD.IO.FileSystem.Path;`.
 
 ### Normalize and resolve entry names
 
@@ -115,16 +115,17 @@ bool authorized = await AuthorizedFile.ReplaceFileWithAuthorizationAsync(staged,
 ### Work with temporary files and directories
 
 ```csharp
-using SkyCD.IO.FileSystem;
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
 
-using var workspace = TemporaryDirectory.Create("my-app-");
+using var workspace = FsDirectory.CreateTempDirectory("my-app-");
 workspace.CreateSubdirectory("input");
 using (var output = workspace.CreateFile("input/data.bin"))
 {
     output.WriteByte(42);
 }
 
-using var temporary = await TemporaryFile.CopyFromAsync(source, "copy.bin");
+using var temporary = await FsFile.CopyToTempFileAsync(source, "copy.bin");
 string path = temporary.Path;
 ```
 
