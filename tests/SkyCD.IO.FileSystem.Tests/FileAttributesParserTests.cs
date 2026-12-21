@@ -5,6 +5,8 @@ using FileAttributes = SkyCD.IO.FileSystem.Enums.FileAttributes;
 using SystemIOFileAttributes = System.IO.FileAttributes;
 using IoPath = System.IO.Path;
 
+using SystemDirectory = System.IO.Directory;
+
 namespace SkyCD.IO.FileSystem.Tests;
 
 public sealed class FileAttributesParserTests
@@ -157,7 +159,7 @@ public sealed class FileAttributesParserTests
     public void TryReadReadsARealDirectory()
     {
         var root = IoPath.Combine(IoPath.GetTempPath(), $"skycd-attrs-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(root);
+        SystemDirectory.CreateDirectory(root);
         try
         {
             Assert.True(FileAttributesParser.TryRead(root, out var attributes));
@@ -169,7 +171,7 @@ public sealed class FileAttributesParserTests
         }
         finally
         {
-            Directory.Delete(root);
+            SystemDirectory.Delete(root);
         }
     }
 
@@ -182,7 +184,7 @@ public sealed class FileAttributesParserTests
         }
 
         var root = IoPath.Combine(IoPath.GetTempPath(), $"skycd-attrs-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(root);
+        SystemDirectory.CreateDirectory(root);
         try
         {
             var script = IoPath.Combine(root, ".run.sh");
@@ -202,7 +204,7 @@ public sealed class FileAttributesParserTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            SystemDirectory.Delete(root, recursive: true);
         }
     }
 }

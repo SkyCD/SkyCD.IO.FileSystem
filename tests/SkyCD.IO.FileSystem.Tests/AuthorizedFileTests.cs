@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Xunit;
 using IoPath = System.IO.Path;
 
+using SystemDirectory = System.IO.Directory;
+
 namespace SkyCD.IO.FileSystem.Tests;
 
 public sealed class AuthorizedFileTests
@@ -11,7 +13,7 @@ public sealed class AuthorizedFileTests
     [Fact]
     public async Task ReplacesDestinationWithoutTakingOwnershipOfTheStagedFile()
     {
-        var root = Directory.CreateTempSubdirectory("skycd-replacement-");
+        var root = SystemDirectory.CreateTempSubdirectory("skycd-replacement-");
         try
         {
             var staged = IoPath.Combine(root.FullName, "staged.tmp");
@@ -33,7 +35,7 @@ public sealed class AuthorizedFileTests
     [Fact]
     public async Task MissingSourceLeavesDestinationInPlace()
     {
-        var root = Directory.CreateTempSubdirectory("skycd-replacement-");
+        var root = SystemDirectory.CreateTempSubdirectory("skycd-replacement-");
         try
         {
             var target = IoPath.Combine(root.FullName, "destination");

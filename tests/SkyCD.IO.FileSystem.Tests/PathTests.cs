@@ -9,6 +9,38 @@ namespace SkyCD.IO.FileSystem.Tests;
 public sealed class PathTests
 {
     [Theory]
+    [InlineData(" / alpha // beta \\ gamma / ", new[] { "alpha", "beta", "gamma" })]
+    [InlineData("C:\\folder/.././file", new[] { "C:", "folder", "..", ".", "file" })]
+    [InlineData(" / \\ / ", new string[0])]
+    public void SplitsCatalogPathSegments(string path, string[] expected)
+    {
+        Assert.Equal(expected, Path.SplitSegments(path));
+    }
+
+    [Fact]
+    public void NormalizesAbsolutePathsAndPreservesRoot()
+    {
+        var root = SystemPath.GetPathRoot(SystemPath.GetFullPath("."))!;
+        Assert.Equal(root, Path.NormalizeAbsolute(root));
+        Assert.Equal(SystemPath.Combine(root, "folder"), Path.NormalizeAbsolute(SystemPath.Combine(root, "folder", ".")));
+    }
+
+    [Fact]
+    public void SplitsPathListsInOrderWithPlatformCaseComparison()
+    {
+        var root = SystemPath.GetPathRoot(SystemPath.GetFullPath("."))!;
+        var first = SystemPath.Combine(root, "folder");
+        var second = SystemPath.Combine(root, "other");
+        var upper = SystemPath.Combine(root, "FOLDER");
+        var input = string.Join(SystemPath.PathSeparator, "", first, second, first + SystemPath.DirectorySeparatorChar, upper);
+        Assert.Equal(OperatingSystem.IsWindows() ? [first, second] : new[] { first, second, upper }, Path.SplitPathList(input));
+        Assert.Empty(Path.SplitPathList(null));
+        Assert.Empty(Path.SplitPathList(string.Empty));
+        Assert.Empty(Path.SplitPathList("  "));
+        Assert.Equal(OperatingSystem.IsWindows(), Path.Comparer.Equals(first, upper));
+    }
+
+    [Theory]
     [InlineData(@" library\net10.0\plugin.dll/ ", "library/net10.0/plugin.dll")]
     [InlineData("data//nested/item.txt", "data/nested/item.txt")]
     public void NormalizesNamesAcrossPlatforms(string name, string expected)
