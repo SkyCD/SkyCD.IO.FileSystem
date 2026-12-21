@@ -5,6 +5,8 @@ using System.IO;
 using IoPath = System.IO.Path;
 using System.Threading.Tasks;
 
+using SystemDirectory = System.IO.Directory;
+
 namespace SkyCD.IO.FileSystem;
 
 public static class AuthorizedFile
@@ -121,7 +123,7 @@ public static class AuthorizedFile
         try
         {
             using var source = File.OpenRead(stagedFile);
-            Directory.CreateDirectory(directory);
+            SystemDirectory.CreateDirectory(directory);
             using (var target = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
             {
                 createdTemporary = true;

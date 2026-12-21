@@ -3,6 +3,8 @@ using System.IO;
 using IoPath = System.IO.Path;
 using Xunit;
 
+using SystemDirectory = System.IO.Directory;
+
 namespace SkyCD.IO.FileSystem.Tests;
 
 public sealed class GvfsFileReplacementTests
@@ -22,7 +24,7 @@ public sealed class GvfsFileReplacementTests
         if (!OperatingSystem.IsLinux()) return;
 
         Gio.Module.Initialize();
-        var directory = Directory.CreateTempSubdirectory("skycd-gio-test-");
+        var directory = SystemDirectory.CreateTempSubdirectory("skycd-gio-test-");
         try
         {
             var target = IoPath.Combine(directory.FullName, "selected catalog.scd");
@@ -56,7 +58,7 @@ public sealed class GvfsFileReplacementTests
         if (!OperatingSystem.IsLinux()) return;
 
         Gio.Module.Initialize();
-        var directory = Directory.CreateTempSubdirectory("skycd-gio-test-");
+        var directory = SystemDirectory.CreateTempSubdirectory("skycd-gio-test-");
         try
         {
             var target = directory.CreateSubdirectory("catalog.scd");
@@ -66,7 +68,7 @@ public sealed class GvfsFileReplacementTests
             using var exception = Assert.Throws<GLib.GException>(() =>
                 GvfsFileReplacement.Commit(stagedFile, new Uri(target.FullName).AbsoluteUri));
 
-            Assert.True(Directory.Exists(target.FullName));
+            Assert.True(SystemDirectory.Exists(target.FullName));
             Assert.Empty(directory.GetFiles(".skycd-*.tmp"));
         }
         finally

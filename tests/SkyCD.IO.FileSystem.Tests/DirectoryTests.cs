@@ -2,22 +2,24 @@ using System;
 using System.IO;
 using Xunit;
 
+using SystemDirectory = System.IO.Directory;
+
 namespace SkyCD.IO.FileSystem.Tests;
 
-public sealed class DirectoryOperationsTests
+public sealed class DirectoryTests
 {
     [Fact]
     public void DeletesOnlyExistingEmptyDirectories()
     {
-        var root = Directory.CreateTempSubdirectory("skycd-empty-directory-");
+        var root = SystemDirectory.CreateTempSubdirectory("skycd-empty-directory-");
         try
         {
             var empty = root.CreateSubdirectory("empty");
             var nonempty = root.CreateSubdirectory("nonempty");
             File.WriteAllText(System.IO.Path.Combine(nonempty.FullName, "file.txt"), "contents");
-            Assert.False(DirectoryOperations.TryDeleteEmpty(nonempty.FullName));
-            Assert.False(DirectoryOperations.TryDeleteEmpty(System.IO.Path.Combine(root.FullName, "missing")));
-            Assert.True(DirectoryOperations.TryDeleteEmpty(empty.FullName));
+            Assert.False(Directory.TryDeleteEmpty(nonempty.FullName));
+            Assert.False(Directory.TryDeleteEmpty(System.IO.Path.Combine(root.FullName, "missing")));
+            Assert.True(Directory.TryDeleteEmpty(empty.FullName));
             Assert.False(empty.Exists);
         }
         finally
@@ -33,15 +35,15 @@ public sealed class DirectoryOperationsTests
             return;
         }
 
-        var root = Directory.CreateTempSubdirectory("skycd-linked-directory-");
+        var root = SystemDirectory.CreateTempSubdirectory("skycd-linked-directory-");
         try
         {
             var target = root.CreateSubdirectory("target");
             var link = System.IO.Path.Combine(root.FullName, "link");
-            Directory.CreateSymbolicLink(link, target.FullName);
-            Assert.False(DirectoryOperations.TryDeleteEmpty(link));
-            Assert.True(Directory.Exists(link));
-            Assert.True(Directory.Exists(target.FullName));
+            SystemDirectory.CreateSymbolicLink(link, target.FullName);
+            Assert.False(Directory.TryDeleteEmpty(link));
+            Assert.True(SystemDirectory.Exists(link));
+            Assert.True(SystemDirectory.Exists(target.FullName));
         }
         finally
         {
