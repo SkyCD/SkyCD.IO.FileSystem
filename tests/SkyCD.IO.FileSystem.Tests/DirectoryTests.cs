@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using Xunit;
 
 using SystemDirectory = System.IO.Directory;
@@ -28,6 +30,32 @@ public sealed class DirectoryTests
             root.Delete(recursive: true);
         }
     }
+
+    [Fact]
+    public async Task RecursivelyDeletesDirectoriesAndTheirContents()
+    {
+        using var root = Directory.CreateTempDirectory();
+        var nested = root.CreateSubdirectory("outer/inner");
+        SystemFile.WriteAllText(System.IO.Path.Combine(nested, "file.txt"), "contents");
+
+        await Directory.DeleteRecursiveAsync(root.GetFilePath("outer"));
+
+        Assert.False(SystemDirectory.Exists(root.GetFilePath("outer")));
+        Assert.True(SystemDirectory.Exists(root.Path));
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => Directory.DeleteRecursiveAsync(root.GetFilePath("outer")));
+    }
+
+    [Fact]
+    public async Task RecursiveDeletionHonorsCancellationBeforeStarting()
+    {
+        using var root = Directory.CreateTempDirectory();
+        using var canceled = new CancellationTokenSource();
+        canceled.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Directory.DeleteRecursiveAsync(root.Path, canceled.Token));
+        Assert.True(SystemDirectory.Exists(root.Path));
+    }
+
     [Fact]
     public void LeavesSymbolicLinksAndTheirTargetsIntact()
     {
