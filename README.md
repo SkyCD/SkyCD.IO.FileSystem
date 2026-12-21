@@ -130,7 +130,7 @@ string path = temporary;
 var firstByte = temporary.Stream.ReadByte();
 ```
 
-Both factories create their resources immediately. A temporary directory owns its contents and may be created under an existing parent directory. A temporary file owns only the file at the supplied path and provides its open read/write stream. Dispose the file to close the stream and delete the file. A failed or canceled copy cleans up the file and leaves the source stream open. Files created through these APIs use the Windows temporary file attribute when supported.
+Both factories create their resources immediately. A temporary directory owns its contents and may be created under an existing parent directory. Disposing it closes temporary file streams created through the library beneath its path before deleting its contents. A temporary file owns only the file at the supplied path and provides its open read/write stream. Dispose the file to close the stream and delete the file. A failed or canceled copy cleans up the file and leaves the source stream open. Files created through these APIs use the Windows temporary file attribute when supported.
 
 ### Read file attributes
 

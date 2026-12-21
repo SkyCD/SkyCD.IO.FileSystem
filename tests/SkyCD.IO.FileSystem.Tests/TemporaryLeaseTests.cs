@@ -39,6 +39,32 @@ public sealed class TemporaryLeaseTests
     }
 
     [Fact]
+    public void DisposingTemporaryDirectoryClosesAllItsFiles()
+    {
+        using var root = Directory.CreateTempDirectory();
+        using var workspace = Directory.CreateTempDirectory("workspace-", root.Path);
+        using var nested = Directory.CreateTempDirectory("nested-", workspace.Path);
+        using var sibling = Directory.CreateTempDirectory("sibling-", root.Path);
+        using var directFile = File.CreateTempFile(workspace.GetFilePath("direct.bin"));
+        using var nestedFile = File.CreateTempFile(nested.GetFilePath("nested.bin"));
+        using var rawStream = workspace.CreateFile("raw.bin");
+        using var siblingFile = File.CreateTempFile(sibling.GetFilePath("sibling.bin"));
+        directFile.Stream.WriteByte(1);
+        nestedFile.Stream.WriteByte(2);
+        rawStream.WriteByte(3);
+
+        workspace.Dispose();
+
+        Assert.False(directFile.Stream.CanWrite);
+        Assert.False(nestedFile.Stream.CanWrite);
+        Assert.False(rawStream.CanWrite);
+        Assert.False(SystemDirectory.Exists(workspace.Path));
+        Assert.Throws<ObjectDisposedException>(() => nested.GetFilePath("another.bin"));
+        Assert.True(siblingFile.Stream.CanWrite);
+        Assert.True(SystemDirectory.Exists(sibling.Path));
+    }
+
+    [Fact]
     public void ConvertsTemporaryLeasesToTheirPaths()
     {
         using var directory = Directory.CreateTempDirectory();
