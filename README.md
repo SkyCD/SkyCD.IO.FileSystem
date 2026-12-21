@@ -131,7 +131,7 @@ string path = temporary.Path;
 
 A temporary directory owns its contents. A temporary file owns a private directory for its named file.
 Both accept an optional existing parent directory and attempt cleanup on disposal. A failed or canceled copy
-cleans up its temporary directory and leaves the source stream open.
+cleans up its temporary directory and leaves the source stream open. Files created through these APIs use the Windows temporary file attribute when supported.
 
 ### Read file attributes
 

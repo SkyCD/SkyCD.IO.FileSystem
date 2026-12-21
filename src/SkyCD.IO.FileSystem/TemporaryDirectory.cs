@@ -38,7 +38,7 @@ public sealed class TemporaryDirectory : IDisposable
 
     /// <summary>Creates a new file within the temporary directory.</summary>
     public System.IO.Stream CreateFile(string relativePath) =>
-        new FileStream(GetFilePath(relativePath), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        File.OpenTemporaryWrite(GetFilePath(relativePath));
 
     /// <summary>Creates a directory within the temporary directory and returns its absolute path.</summary>
     public string CreateSubdirectory(string relativePath) =>

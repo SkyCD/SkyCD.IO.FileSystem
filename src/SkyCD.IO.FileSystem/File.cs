@@ -4,6 +4,8 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using SystemPath = System.IO.Path;
+using SystemFile = System.IO.File;
+using SystemFileAttributes = System.IO.FileAttributes;
 
 namespace SkyCD.IO.FileSystem;
 
@@ -31,8 +33,7 @@ public static class File
         var file = CreateTempFile(fileName, prefix, parentDirectory);
         try
         {
-            await using var target = new FileStream(file.Path, FileMode.CreateNew, FileAccess.Write,
-                FileShare.None, bufferSize: 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            await using var target = OpenTemporaryWrite(file.Path, FileOptions.Asynchronous | FileOptions.SequentialScan);
             await source.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
             return file;
         }
@@ -41,5 +42,26 @@ public static class File
             file.Dispose();
             throw;
         }
+    }
+
+    internal static FileStream OpenTemporaryWrite(string path, FileOptions options = FileOptions.None)
+    {
+        var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+            bufferSize: 81920, options);
+        if (OperatingSystem.IsWindows())
+        {
+            try
+            {
+                var attributes = SystemFile.GetAttributes(stream.SafeFileHandle);
+                SystemFile.SetAttributes(stream.SafeFileHandle,
+                    (attributes & ~SystemFileAttributes.Normal) | SystemFileAttributes.Temporary);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                // The temporary attribute is an optimization and may be unsupported by the filesystem.
+            }
+        }
+
+        return stream;
     }
 }

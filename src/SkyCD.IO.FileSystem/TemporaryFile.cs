@@ -17,5 +17,8 @@ public sealed class TemporaryFile : IDisposable
 
     public string Path { get; }
 
+    /// <summary>Creates the reserved file and opens it for writing.</summary>
+    public System.IO.Stream CreateFile() => File.OpenTemporaryWrite(directory.GetFilePath(SystemPath.GetFileName(Path)));
+
     public void Dispose() => directory.Dispose();
 }

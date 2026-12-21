@@ -67,7 +67,12 @@ public sealed class TemporaryLeaseTests
         var directory = SystemPath.GetDirectoryName(file.Path)!;
         Assert.True(SystemDirectory.Exists(directory));
         Assert.False(SystemFile.Exists(file.Path));
-        SystemFile.WriteAllText(file.Path, "input");
+        using (var stream = file.CreateFile())
+        {
+            stream.WriteByte(42);
+        }
+
+        Assert.Equal(new byte[] { 42 }, SystemFile.ReadAllBytes(file.Path));
         file.Dispose();
         Assert.False(SystemDirectory.Exists(directory));
     }
@@ -81,6 +86,30 @@ public sealed class TemporaryLeaseTests
         Assert.Equal(new byte[] { 2, 3 }, SystemFile.ReadAllBytes(file.Path));
         Assert.True(source.CanRead);
         Assert.Equal(3, source.Position);
+    }
+
+    [Fact]
+    public async Task MarksCreatedFilesAsTemporaryOnWindows()
+    {
+        using var directory = Directory.CreateTempDirectory();
+        using (var stream = directory.CreateFile("workspace.bin"))
+        {
+            stream.WriteByte(1);
+        }
+
+        using var named = File.CreateTempFile("named.bin");
+        using (var stream = named.CreateFile())
+        {
+            stream.WriteByte(2);
+        }
+
+        using var source = new MemoryStream([3]);
+        using var copied = await File.CopyToTempFileAsync(source, "copy.bin");
+        foreach (var path in new[] { directory.GetFilePath("workspace.bin"), named.Path, copied.Path })
+        {
+            Assert.Equal(OperatingSystem.IsWindows(),
+                SystemFile.GetAttributes(path).HasFlag(System.IO.FileAttributes.Temporary));
+        }
     }
 
     [Fact]
