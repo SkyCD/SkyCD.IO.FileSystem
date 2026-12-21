@@ -18,6 +18,38 @@ public static class Path
         ? StringComparison.OrdinalIgnoreCase
         : StringComparison.Ordinal;
 
+    /// <summary>Compares local paths using Windows case folding and ordinal comparison elsewhere.</summary>
+    public static StringComparer Comparer { get; } = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
+
+    /// <summary>Splits either slash direction, trimming segments and discarding empty segments.</summary>
+    /// <remarks>Preserves dot segments and drive prefixes for callers that interpret catalog paths.</remarks>
+    public static string[] SplitSegments(string path) =>
+        path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    /// <summary>Resolves a local path to an absolute path without a trailing directory separator, except at a root.</summary>
+    public static string NormalizeAbsolute(string path) =>
+        SystemPath.TrimEndingDirectorySeparator(SystemPath.GetFullPath(path));
+
+    /// <summary>Splits a platform-separated path list into distinct normalized absolute paths in input order.</summary>
+    public static IReadOnlyList<string> SplitPathList(string? paths)
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(Comparer);
+        foreach (var part in (paths ?? string.Empty).Split(SystemPath.PathSeparator,
+                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var normalized = NormalizeAbsolute(part);
+            if (seen.Add(normalized))
+            {
+                result.Add(normalized);
+            }
+        }
+
+        return result;
+    }
+
     /// <summary>
     /// Normalizes a raw entry path to forward slashes.
     /// <c>Safe</c> is <c>false</c> when the path is absolute, drive-qualified, or contains traversal
