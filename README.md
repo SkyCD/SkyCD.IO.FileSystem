@@ -42,6 +42,18 @@ To exercise the GVfs path at run time on Linux, the native GIO and GVfs librarie
 
 The entry points are the static Path, Directory, File, Stream, AuthorizedFile and FileAttributesParser classes. When using the similarly named System.IO types, use aliases such as `using FsPath = SkyCD.IO.FileSystem.Path;`.
 
+### Normalize file extensions
+
+```csharp
+using FsPath = SkyCD.IO.FileSystem.Path;
+
+string extension = FsPath.NormalizeExtension(" .PDF "); // "pdf"
+string compound = FsPath.NormalizeExtension("tar.GZ"); // "tar.gz"
+string invalid = FsPath.NormalizeExtension("folder/file.txt"); // ""
+```
+
+This method accepts an extension, removes leading dots and surrounding whitespace, preserves compound extensions, and rejects directory separators and NUL.
+
 ### Normalize and resolve entry names
 
 ```csharp

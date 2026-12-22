@@ -9,6 +9,19 @@ namespace SkyCD.IO.FileSystem.Tests;
 public sealed class PathTests
 {
     [Theory]
+    [InlineData(" .PDF ", "pdf")]
+    [InlineData("..TAR.GZ", "tar.gz")]
+    [InlineData("TXT", "txt")]
+    [InlineData(null, "")]
+    [InlineData("...", "")]
+    [InlineData("   ", "")]
+    [InlineData("path/to/file", "")]
+    [InlineData("path\\file", "")]
+    [InlineData("bad\0ext", "")]
+    public void NormalizesFileExtensions(string? input, string expected) =>
+        Assert.Equal(expected, SkyCD.IO.FileSystem.Path.NormalizeExtension(input));
+
+    [Theory]
     [InlineData(" / alpha // beta \\ gamma / ", new[] { "alpha", "beta", "gamma" })]
     [InlineData("C:\\folder/.././file", new[] { "C:", "folder", "..", ".", "file" })]
     [InlineData(" / \\ / ", new string[0])]
