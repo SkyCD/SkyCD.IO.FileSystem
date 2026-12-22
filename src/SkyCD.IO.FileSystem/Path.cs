@@ -28,6 +28,16 @@ public static class Path
     public static string[] SplitSegments(string path) =>
         path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+    /// <summary>
+    /// Normalizes a file extension for case-insensitive lookup, removing leading dots and surrounding whitespace.
+    /// Preserves compound extensions and returns an empty string for invalid path characters.
+    /// </summary>
+    public static string NormalizeExtension(string? extension)
+    {
+        var normalized = (extension ?? string.Empty).Trim().TrimStart('.').ToLowerInvariant();
+        return normalized.AsSpan().ContainsAny('/', '\\', '\0') ? string.Empty : normalized;
+    }
+
     /// <summary>Resolves a local path to an absolute path without a trailing directory separator, except at a root.</summary>
     public static string NormalizeAbsolute(string path) =>
         SystemPath.TrimEndingDirectorySeparator(SystemPath.GetFullPath(path));
