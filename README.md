@@ -194,3 +194,15 @@ Tests are xUnit (xunit 2.9.3, Microsoft.NET.Test.Sdk 18.0.1) in tests/SkyCD.IO.F
 | [SkyCD](https://github.com/SkyCD/SkyCD) | code incorporated into AuthorizedFile.cs, GvfsFileReplacement.cs and their tests | BSD-2-Clause | SkyCD/SkyCD |
 
 The MIT string is that project's license.txt, which its package manifest also declares; it covers the transitive GObject and GLib binding packages as well. The BSD-2-Clause notice is quoted in full in THIRD-PARTY-NOTICES.txt, which the package ships next to LICENSE, and it applies to code taken from the host repository, which is why it is listed here rather than folded into the license above; keep both notices intact when you touch those files. The GVfs path binds the GIO library the operating system installs, which this package neither ships nor re-licenses, and nothing here bundles artwork or generated data.
+
+## HTTP range streams
+
+`HttpRangeStream.OpenAsync` opens a readable, seekable remote stream using a caller-owned `HttpClient`. It discovers the remote length from the first partial response, fetches and reuses bounded pages, and rejects full responses or inconsistent ranges. The maximum download budget applies to all cached pages. The stream leaves the client open.
+
+```csharp
+using var client = new HttpClient();
+await using var remote = await HttpRangeStream.OpenAsync(client, uri, maximumDownloadBytes: 64 * 1024, cancellationToken);
+remote.Seek(4096, SeekOrigin.Begin);
+var bytes = new byte[128];
+await remote.ReadExactlyAsync(bytes, cancellationToken);
+```
