@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace SkyCD.IO.FileSystem.Internal;
+namespace SkyCD.IO.FileSystem.Platform.Linux;
 
 internal static class GvfsFileReplacement
 {

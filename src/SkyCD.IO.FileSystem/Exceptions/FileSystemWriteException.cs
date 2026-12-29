@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Security;
-using SkyCD.IO.FileSystem.Internal;
+using SkyCD.IO.FileSystem.Platform.Windows;
 
 namespace SkyCD.IO.FileSystem.Exceptions;
 

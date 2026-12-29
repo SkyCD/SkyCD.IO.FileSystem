@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using SkyCD.IO.FileSystem.Internal;
+using SkyCD.IO.FileSystem.Platform.Linux;
 using IoPath = System.IO.Path;
 using Xunit;
 
