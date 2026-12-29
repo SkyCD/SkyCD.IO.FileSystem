@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using SkyCD.IO.FileSystem.Exceptions;
 using Xunit;
 using IoPath = System.IO.Path;
 
@@ -11,6 +12,22 @@ namespace SkyCD.IO.FileSystem.Tests;
 
 public sealed class AuthorizedFileTests
 {
+    [Fact]
+    public void ReplaceFileReportsDestinationAndOriginalFailure()
+    {
+        using var root = Directory.CreateTempDirectory("skycd-replacement-");
+        var staged = IoPath.Combine(root.Path, "missing");
+        var target = IoPath.Combine(root.Path, "destination");
+        SystemFile.WriteAllText(target, "original");
+
+        var error = Assert.Throws<FileSystemWriteException>(() => AuthorizedFile.ReplaceFile(staged, target));
+
+        Assert.Equal(target, error.Path);
+        Assert.IsType<FileNotFoundException>(error.InnerException);
+        Assert.Equal("original", SystemFile.ReadAllText(target));
+        Assert.Single(SystemDirectory.GetFiles(root.Path));
+    }
+
     [Fact]
     public async Task ReplacesDestinationWithoutTakingOwnershipOfTheStagedFile()
     {

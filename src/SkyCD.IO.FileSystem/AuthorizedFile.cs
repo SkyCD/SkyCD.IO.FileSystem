@@ -2,6 +2,8 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using SkyCD.IO.FileSystem.Authorization;
+using SkyCD.IO.FileSystem.Exceptions;
 using IoPath = System.IO.Path;
 using System.Threading.Tasks;
 
@@ -112,12 +114,45 @@ public static class AuthorizedFile
         }
     }
 
+    /// <summary>Replaces a destination with staged bytes using the current process's rights.</summary>
+    /// <exception cref="ArgumentException">Either path is relative or the destination has no parent directory.</exception>
+    /// <exception cref="FileSystemWriteException">The replacement failed due to an I/O or access error.</exception>
+    public static void ReplaceFile(string stagedFile, string destination)
+    {
+        if (!IoPath.IsPathFullyQualified(stagedFile))
+            throw new ArgumentException("The staged file path must be fully qualified.", nameof(stagedFile));
+
+        if (!IoPath.IsPathFullyQualified(destination) || IoPath.GetDirectoryName(destination) is not { } directory)
+            throw new ArgumentException("The destination must be fully qualified and have a parent directory.", nameof(destination));
+
+        try
+        {
+            Commit(stagedFile, destination, directory);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new FileSystemWriteException(destination, ex);
+        }
+    }
+
     private static bool Commit(string stagedFile, string destination)
     {
         if (IoPath.GetDirectoryName(destination) is not { } directory)
+            return false;
+
+        try
+        {
+            Commit(stagedFile, destination, directory);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return false;
         }
+    }
+
+    private static void Commit(string stagedFile, string destination, string directory)
+    {
 
         var temporary = IoPath.Combine(directory, $".skycd-{Guid.NewGuid():N}.tmp");
         var createdTemporary = false;
@@ -133,11 +168,6 @@ public static class AuthorizedFile
             }
 
             SystemFile.Move(temporary, destination, overwrite: true);
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return false;
         }
         finally
         {
