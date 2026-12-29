@@ -2,8 +2,8 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using SkyCD.IO.FileSystem.Authorization;
 using SkyCD.IO.FileSystem.Exceptions;
-using SkyCD.IO.FileSystem.Platform.Linux;
 using IoPath = System.IO.Path;
 using System.Threading.Tasks;
 
