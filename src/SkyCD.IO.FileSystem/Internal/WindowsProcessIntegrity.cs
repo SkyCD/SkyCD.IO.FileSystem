@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 
-namespace SkyCD.IO.FileSystem;
+namespace SkyCD.IO.FileSystem.Internal;
 
 [SupportedOSPlatform("windows")]
 internal static class WindowsProcessIntegrity

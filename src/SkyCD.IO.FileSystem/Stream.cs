@@ -3,6 +3,7 @@ using System.Buffers;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.IO.FileSystem.Exceptions;
+using SkyCD.IO.FileSystem.Internal;
 using SystemStream = System.IO.Stream;
 
 namespace SkyCD.IO.FileSystem;

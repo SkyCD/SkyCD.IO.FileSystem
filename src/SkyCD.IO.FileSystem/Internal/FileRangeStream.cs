@@ -3,7 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SkyCD.IO.FileSystem;
+namespace SkyCD.IO.FileSystem.Internal;
 
 internal sealed class FileRangeStream(System.IO.Stream source, long offset, long length) : System.IO.Stream
 {
